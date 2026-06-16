@@ -81,7 +81,7 @@ public class AssistExcavationKeyBindings {
             // Open-config key
             while (openConfigKey.consumeClick()) {
                 if (client.player != null) {
-                    client.setScreen(new AssistExcavationConfigScreen(client.screen));
+                    client.setScreenAndShow(new AssistExcavationConfigScreen(null));
                     LOGGER.info("Config screen opened");
                 }
             }
