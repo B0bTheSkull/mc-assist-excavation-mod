@@ -52,6 +52,10 @@ Other features (all toggleable unless noted):
 - **Block protection** — never breaks containers, spawners, and other block-entities
   (toggleable), plus a user block-id blacklist (e.g. `minecraft:bedrock`) edited in
   the config file.
+- **Block filter (whitelist)** — restrict the assist to only mine chosen block types
+  (e.g. only grass blocks) picked from a searchable block menu in the config's Filter
+  tab. Toggle it off to mine everything again without losing the list; an empty list
+  also mines everything.
 - **Mining preview overlay** — draws a green outline around every block the active
   mode would break, so you can see the target region before it goes.
 - **Server-safe mode** — one switch that disables the detectable techniques: it caps
