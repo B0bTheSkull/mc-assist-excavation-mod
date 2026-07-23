@@ -7,12 +7,17 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Block;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.config.ConfigManager;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -24,7 +29,8 @@ public class AssistExcavationConfigScreen extends Screen {
     private static final int TAB_SAFETY = 2;
     private static final int TAB_DISPLAY = 3;
     private static final int TAB_PRESETS = 4;
-    private static final String[] TAB_KEYS = {"mining", "tools", "safety", "display", "presets"};
+    private static final int TAB_FILTER = 5;
+    private static final String[] TAB_KEYS = {"mining", "tools", "safety", "display", "presets", "filter"};
 
     private final Screen parent;
 
@@ -49,6 +55,12 @@ public class AssistExcavationConfigScreen extends Screen {
     private boolean lavaGuard;
     private int lavaGuardRadius;
     private boolean hudStats;
+    private boolean blockFilterEnabled;
+    private final LinkedHashSet<String> blockWhitelist = new LinkedHashSet<>();
+
+    // First visible whitelist row on the Filter tab (mouse-wheel scrolled).
+    private int filterScroll = 0;
+    private static final int MAX_FILTER_ROWS = 5;
 
     // Y of the info line, computed in init() per tab.
     private int infoY;
@@ -83,6 +95,9 @@ public class AssistExcavationConfigScreen extends Screen {
         this.lavaGuard = Common.isLavaGuard();
         this.lavaGuardRadius = Common.getLavaGuardRadius();
         this.hudStats = Common.isHudStats();
+        this.blockFilterEnabled = Common.isBlockFilterEnabled();
+        this.blockWhitelist.clear();
+        this.blockWhitelist.addAll(Common.getBlockWhitelist());
     }
 
     @Override
@@ -223,6 +238,36 @@ public class AssistExcavationConfigScreen extends Screen {
                 addRenderableWidget(delete);
                 y += pitch;
             }
+            case TAB_FILTER -> {
+                addRenderableWidget(toggle(x, y, colW, h, this::getBlockFilterText,
+                        () -> blockFilterEnabled = !blockFilterEnabled));
+                y += pitch;
+
+                addRenderableWidget(Button.builder(
+                        Component.translatable("screen.assist-excavation.config.filter.add"),
+                        btn -> this.minecraft.setScreenAndShow(
+                                new BlockPickerScreen(this, blockWhitelist::add)))
+                        .bounds(x, y, colW, h).build());
+                y += pitch;
+
+                // One row per whitelisted block; clicking a row removes it.
+                if (filterScroll > Math.max(0, blockWhitelist.size() - MAX_FILTER_ROWS)) {
+                    filterScroll = Math.max(0, blockWhitelist.size() - MAX_FILTER_ROWS);
+                }
+                int idx = 0;
+                int shown = 0;
+                for (String id : new ArrayList<>(blockWhitelist)) {
+                    if (idx++ < filterScroll) continue;
+                    if (shown >= MAX_FILTER_ROWS) break;
+                    final String entry = id;
+                    addRenderableWidget(Button.builder(getFilterRowText(entry), btn -> {
+                        blockWhitelist.remove(entry);
+                        rebuildWidgets();
+                    }).bounds(x, y, colW, h).build());
+                    y += pitch;
+                    shown++;
+                }
+            }
             default -> { }
         }
 
@@ -320,6 +365,8 @@ public class AssistExcavationConfigScreen extends Screen {
         Common.setLavaGuard(lavaGuard);
         Common.setLavaGuardRadius(lavaGuardRadius);
         Common.setHudStats(hudStats);
+        Common.setBlockFilterEnabled(blockFilterEnabled);
+        Common.setBlockWhitelist(blockWhitelist);
         // Persist to disk so settings survive a restart.
         ConfigManager.save();
     }
@@ -342,6 +389,9 @@ public class AssistExcavationConfigScreen extends Screen {
         lavaGuard = false;
         lavaGuardRadius = 4;
         hudStats = false;
+        blockFilterEnabled = false;
+        blockWhitelist.clear();
+        filterScroll = 0;
         // Rebuild so sliders/toggles on the current tab reflect the reset values.
         rebuildWidgets();
     }
@@ -418,6 +468,33 @@ public class AssistExcavationConfigScreen extends Screen {
         return onOff("screen.assist-excavation.config.hudStats", hudStats);
     }
 
+    private MutableComponent getBlockFilterText() {
+        return onOff("screen.assist-excavation.config.filter", blockFilterEnabled);
+    }
+
+    /** Row label: "✕ &lt;block display name&gt;", falling back to the raw id if unresolvable. */
+    private Component getFilterRowText(String id) {
+        Identifier ident = Identifier.tryParse(id);
+        Block block = ident != null
+                ? BuiltInRegistries.BLOCK.getOptional(ident).orElse(null) : null;
+        Component name = block != null ? block.getName() : Component.literal(id);
+        return Component.translatable("screen.assist-excavation.config.filter.entry", name);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (category == TAB_FILTER && blockWhitelist.size() > MAX_FILTER_ROWS) {
+            int maxScroll = blockWhitelist.size() - MAX_FILTER_ROWS;
+            int next = Math.max(0, Math.min(maxScroll, filterScroll - (int) Math.signum(scrollY)));
+            if (next != filterScroll) {
+                filterScroll = next;
+                rebuildWidgets();
+            }
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
     @Override
     public void onClose() {
         if (this.minecraft != null) {
@@ -438,6 +515,12 @@ public class AssistExcavationConfigScreen extends Screen {
             extractor.centeredText(this.font,
                     Component.translatable("screen.assist-excavation.config.real_reach", String.format("%.2f", realReach)),
                     this.width / 2, this.infoY, 0xAAAAAA);
+        }
+
+        if (category == TAB_FILTER && blockWhitelist.isEmpty()) {
+            extractor.centeredText(this.font,
+                    Component.translatable("screen.assist-excavation.config.filter.empty"),
+                    this.width / 2, this.infoY - 12, 0xAAAAAA);
         }
     }
 
