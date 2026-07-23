@@ -357,6 +357,9 @@ public class ExcavationHandler {
         if (requiredBlock != null && !state.is(requiredBlock)) {
             return false;
         }
+        if (!passesBlockFilter(state)) {
+            return false; // preview must mirror the whitelist filter
+        }
         if (PlacedBlockRegistry.isProtected(pos)) {
             return false; // mirror tryMine: the preview must not show our own placements as targets
         }
@@ -399,6 +402,11 @@ public class ExcavationHandler {
             return MINE_NONE;
         }
 
+        // Block filter: when active, only whitelisted block types are mined (all modes).
+        if (!passesBlockFilter(state)) {
+            return MINE_NONE;
+        }
+
         // Block protection: never break protected blocks (containers/spawners) or blacklisted ids.
         if (isProtectedBlock(state)) {
             return MINE_NONE;
@@ -431,6 +439,23 @@ public class ExcavationHandler {
         // Otherwise it's a hard block whose progress accrues over multiple ticks.
         currentMiningPos = pos;
         return MINE_PROGRESS;
+    }
+
+    /**
+     * Block-filter whitelist: when the filter is enabled and non-empty, only whitelisted block
+     * ids may be mined. An empty whitelist counts as filter-off so the player can never
+     * soft-lock into "mine nothing".
+     */
+    private static boolean passesBlockFilter(BlockState state) {
+        if (!Common.isBlockFilterEnabled()) {
+            return true;
+        }
+        Set<String> whitelist = Common.getBlockWhitelist();
+        if (whitelist.isEmpty()) {
+            return true;
+        }
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        return whitelist.contains(id);
     }
 
     /** Whether a block must never be auto-mined (block-entity protection or user blacklist). */
