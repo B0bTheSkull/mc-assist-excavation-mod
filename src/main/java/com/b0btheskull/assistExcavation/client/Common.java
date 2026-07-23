@@ -34,6 +34,10 @@ public class Common {
     private static boolean protectBlockEntities = true;            // never break chests, spawners, etc.
     private static final Set<String> blockBlacklist = new LinkedHashSet<>(); // extra block ids, e.g. "minecraft:bedrock"
 
+    // Block filter (whitelist): when enabled and non-empty, ONLY these block ids are mined.
+    private static boolean blockFilterEnabled = false;
+    private static final Set<String> blockWhitelist = new LinkedHashSet<>();
+
     // Server-safe: disable detectable techniques (silent-rotation bridge, packet bursts)
     private static boolean serverSafe = false;
 
@@ -175,6 +179,31 @@ public class Common {
             for (String id : ids) {
                 if (id != null && !id.isBlank()) {
                     blockBlacklist.add(id.trim());
+                }
+            }
+        }
+    }
+
+    // blockFilterEnabled getter/setter
+    public static boolean isBlockFilterEnabled() {
+        return blockFilterEnabled;
+    }
+
+    public static void setBlockFilterEnabled(boolean blockFilterEnabled) {
+        Common.blockFilterEnabled = blockFilterEnabled;
+    }
+
+    // blockWhitelist accessors
+    public static Set<String> getBlockWhitelist() {
+        return blockWhitelist;
+    }
+
+    public static void setBlockWhitelist(java.util.Collection<String> ids) {
+        blockWhitelist.clear();
+        if (ids != null) {
+            for (String id : ids) {
+                if (id != null && !id.isBlank()) {
+                    blockWhitelist.add(id.trim());
                 }
             }
         }

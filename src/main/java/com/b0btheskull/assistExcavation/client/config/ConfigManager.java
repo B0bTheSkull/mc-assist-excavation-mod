@@ -50,6 +50,8 @@ public final class ConfigManager {
         boolean restockBlocks = true;
         boolean protectBlockEntities = true;
         List<String> blockBlacklist = new ArrayList<>();
+        boolean blockFilterEnabled = false;
+        List<String> blockWhitelist = new ArrayList<>();
         boolean serverSafe = false;
         boolean previewOverlay = false;
         boolean lavaGuard = false;
@@ -101,6 +103,8 @@ public final class ConfigManager {
         Common.setRestockBlocks(d.restockBlocks);
         Common.setProtectBlockEntities(d.protectBlockEntities);
         Common.setBlockBlacklist(d.blockBlacklist);
+        Common.setBlockFilterEnabled(d.blockFilterEnabled);
+        Common.setBlockWhitelist(d.blockWhitelist);
         Common.setServerSafe(d.serverSafe);
         Common.setPreviewOverlay(d.previewOverlay);
         Common.setLavaGuard(d.lavaGuard);
@@ -183,6 +187,8 @@ public final class ConfigManager {
         d.restockBlocks = Common.isRestockBlocks();
         d.protectBlockEntities = Common.isProtectBlockEntities();
         d.blockBlacklist = new ArrayList<>(Common.getBlockBlacklist());
+        d.blockFilterEnabled = Common.isBlockFilterEnabled();
+        d.blockWhitelist = new ArrayList<>(Common.getBlockWhitelist());
         d.serverSafe = Common.isServerSafe();
         d.previewOverlay = Common.isPreviewOverlay();
         d.lavaGuard = Common.isLavaGuard();
