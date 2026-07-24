@@ -15,6 +15,10 @@ public class Common {
     public static final int MAX_DURABILITY = 200;
     public static final int MIN_LAVA_GUARD_RADIUS = 1; // lava-guard scan radius bounds
     public static final int MAX_LAVA_GUARD_RADIUS = 6;
+    public static final int MIN_AUTOCLEAR_HEALTH = 1;    // Auto-Clear health floor bounds (0-20 scale)
+    public static final int MAX_AUTOCLEAR_HEALTH = 19;
+    public static final int MIN_AUTOCLEAR_QUANTITY = 0;  // 0 = unlimited
+    public static final int MAX_AUTOCLEAR_QUANTITY = 4096;
 
     private static Integer delayTicks = 0;            // default delay between blocks
     private static Integer reach = 1;                 // default reach
@@ -51,6 +55,15 @@ public class Common {
 
     // Stats HUD: top-right readout of mode / state / held-tool durability / session blocks mined.
     private static boolean hudStats = false;
+
+    // Auto-Clear (Baritone-driven): persisted OPTIONS for driving an installed Baritone pathfinder
+    // to clear the whitelist. Engaged/disengaged is runtime state in AutoClearHandler, not here.
+    private static boolean autoClearStopLowHealth = true;
+    private static Integer autoClearHealthThreshold = 6;   // 0-20 half-heart scale; 6 = 3 hearts
+    private static boolean autoClearStopInventoryFull = true;
+    private static boolean autoClearStopNoTargets = true;
+    private static Integer autoClearQuantity = 0;          // 0 = unlimited
+    private static boolean autoClearExplore = false;       // maps to Baritone exploreForBlocks
 
     // delayTicks getter/setter
     public static Integer getDelayTicks() {
@@ -255,5 +268,63 @@ public class Common {
 
     public static void setHudStats(boolean hudStats) {
         Common.hudStats = hudStats;
+    }
+
+    // autoClearStopLowHealth getter/setter
+    public static boolean isAutoClearStopLowHealth() {
+        return autoClearStopLowHealth;
+    }
+
+    public static void setAutoClearStopLowHealth(boolean v) {
+        Common.autoClearStopLowHealth = v;
+    }
+
+    // autoClearHealthThreshold getter/setter
+    public static Integer getAutoClearHealthThreshold() {
+        return autoClearHealthThreshold;
+    }
+
+    public static void setAutoClearHealthThreshold(Integer v) {
+        if (v != null) {
+            Common.autoClearHealthThreshold = Math.max(MIN_AUTOCLEAR_HEALTH, Math.min(MAX_AUTOCLEAR_HEALTH, v));
+        }
+    }
+
+    // autoClearStopInventoryFull getter/setter
+    public static boolean isAutoClearStopInventoryFull() {
+        return autoClearStopInventoryFull;
+    }
+
+    public static void setAutoClearStopInventoryFull(boolean v) {
+        Common.autoClearStopInventoryFull = v;
+    }
+
+    // autoClearStopNoTargets getter/setter
+    public static boolean isAutoClearStopNoTargets() {
+        return autoClearStopNoTargets;
+    }
+
+    public static void setAutoClearStopNoTargets(boolean v) {
+        Common.autoClearStopNoTargets = v;
+    }
+
+    // autoClearQuantity getter/setter
+    public static Integer getAutoClearQuantity() {
+        return autoClearQuantity;
+    }
+
+    public static void setAutoClearQuantity(Integer v) {
+        if (v != null) {
+            Common.autoClearQuantity = Math.max(MIN_AUTOCLEAR_QUANTITY, Math.min(MAX_AUTOCLEAR_QUANTITY, v));
+        }
+    }
+
+    // autoClearExplore getter/setter
+    public static boolean isAutoClearExplore() {
+        return autoClearExplore;
+    }
+
+    public static void setAutoClearExplore(boolean v) {
+        Common.autoClearExplore = v;
     }
 }

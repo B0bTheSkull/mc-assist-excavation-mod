@@ -57,6 +57,12 @@ public final class ConfigManager {
         boolean lavaGuard = false;
         int lavaGuardRadius = 4;
         boolean hudStats = false;
+        boolean autoClearStopLowHealth = true;
+        int autoClearHealthThreshold = 6;
+        boolean autoClearStopInventoryFull = true;
+        boolean autoClearStopNoTargets = true;
+        int autoClearQuantity = 0;
+        boolean autoClearExplore = false;
     }
 
     /** Read the file into {@link Common}. Writes defaults if the file is missing or unreadable. */
@@ -110,6 +116,12 @@ public final class ConfigManager {
         Common.setLavaGuard(d.lavaGuard);
         Common.setLavaGuardRadius(d.lavaGuardRadius);
         Common.setHudStats(d.hudStats);
+        Common.setAutoClearStopLowHealth(d.autoClearStopLowHealth);
+        Common.setAutoClearHealthThreshold(d.autoClearHealthThreshold);
+        Common.setAutoClearStopInventoryFull(d.autoClearStopInventoryFull);
+        Common.setAutoClearStopNoTargets(d.autoClearStopNoTargets);
+        Common.setAutoClearQuantity(d.autoClearQuantity);
+        Common.setAutoClearExplore(d.autoClearExplore);
     }
 
     // ---- Named presets (stored separately in assist-excavation-presets.json) ----
@@ -194,6 +206,12 @@ public final class ConfigManager {
         d.lavaGuard = Common.isLavaGuard();
         d.lavaGuardRadius = Common.getLavaGuardRadius();
         d.hudStats = Common.isHudStats();
+        d.autoClearStopLowHealth = Common.isAutoClearStopLowHealth();
+        d.autoClearHealthThreshold = Common.getAutoClearHealthThreshold();
+        d.autoClearStopInventoryFull = Common.isAutoClearStopInventoryFull();
+        d.autoClearStopNoTargets = Common.isAutoClearStopNoTargets();
+        d.autoClearQuantity = Common.getAutoClearQuantity();
+        d.autoClearExplore = Common.isAutoClearExplore();
         return d;
     }
 }
