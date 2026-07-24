@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import com.b0btheskull.assistExcavation.client.Common;
+import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
 import com.b0btheskull.assistExcavation.client.excavation.ExcavationHandler;
 
@@ -29,7 +30,7 @@ public final class StatsHud implements HudElement {
     private static final int DUR_LOW = 0xFFFF5555;
     private static final int MARGIN = 4;
     private static final int LINE_HEIGHT = 10;
-    private static final int LINES = 5; // title, state, mode, tool, mined
+    private static final int LINES = 6; // title, state, mode, tool, mined, auto-clear
 
     /** Vertical space (px) the stats block occupies from the top of the screen when visible, else 0. */
     public static int reservedHeight() {
@@ -96,6 +97,17 @@ public final class StatsHud implements HudElement {
                 Component.translatable("hud.assist-excavation.stats.mined",
                         ExcavationHandler.getSessionBlocksMined()),
                 right, y, LABEL_COLOR);
+        y += LINE_HEIGHT;
+
+        // Auto-Clear (Baritone) state
+        boolean autoOn = AutoClearHandler.isEngaged();
+        Component autoVal = autoOn
+                ? Component.translatable("hud.assist-excavation.stats.autoclear.on",
+                        AutoClearHandler.targetTypeCount())
+                : Component.translatable("options.off");
+        drawRight(extractor, font,
+                Component.translatable("hud.assist-excavation.stats.autoclear", autoVal),
+                right, y, autoOn ? ENABLED_COLOR : DISABLED_COLOR);
     }
 
     /** Draw a line right-aligned to {@code right} (its right edge lands on x = right). */

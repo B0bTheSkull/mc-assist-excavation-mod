@@ -11,6 +11,7 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
+import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.config.GUI.AssistExcavationConfigScreen;
 
 @Environment(EnvType.CLIENT)
@@ -31,6 +32,9 @@ public class AssistExcavationKeyBindings {
 
     // Lava Guard on/off key. Defaults to unbound; shares the Common.lavaGuard flag with the GUI.
     public static KeyMapping toggleLavaGuardKey;
+
+    // Auto-Clear (Baritone) toggle key. Defaults to unbound; delegates to AutoClearHandler.
+    public static KeyMapping toggleAutoClearKey;
 
     // Whether assist excavation is currently enabled.
     private static boolean excavationEnabled = false;
@@ -56,6 +60,13 @@ public class AssistExcavationKeyBindings {
         // Lava Guard toggle (default unbound)
         toggleLavaGuardKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.lavaguard",
+                GLFW.GLFW_KEY_UNKNOWN,
+                CATEGORY
+        ));
+
+        // Auto-Clear toggle (default unbound)
+        toggleAutoClearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.assist-excavation.autoclear",
                 GLFW.GLFW_KEY_UNKNOWN,
                 CATEGORY
         ));
@@ -100,9 +111,14 @@ public class AssistExcavationKeyBindings {
                 }
                 LOGGER.info("Lava Guard toggled: {}", now ? "enabled" : "disabled");
             }
+
+            // Auto-Clear toggle key: engages/disengages the Baritone-driven clear.
+            while (toggleAutoClearKey.consumeClick()) {
+                AutoClearHandler.requestToggle();
+            }
         });
 
-        LOGGER.info("Key bindings registered: toggle (J), config (unbound), lava guard (unbound)");
+        LOGGER.info("Key bindings registered: toggle (J), config (unbound), lava guard (unbound), auto-clear (unbound)");
     }
 
     /**
