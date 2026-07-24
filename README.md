@@ -56,6 +56,13 @@ Other features (all toggleable unless noted):
   (e.g. only grass blocks) picked from a searchable block menu in the config's Filter
   tab. Toggle it off to mine everything again without losing the list; an empty list
   also mines everything.
+- **Auto-Clear (auto-move)** — one keypress hands your Filter-tab block list to an
+  installed **[Baritone](https://github.com/cabaletta/baritone)** pathfinder, which walks
+  around and clears every one of those blocks it can reach (digging, bridging, routing
+  through terrain) at unlimited range. Self-stops on low health / taking damage, a full
+  inventory, a quantity target, or when no targets remain. Configured in the **Auto** tab;
+  needs a Baritone 26.2 build installed (the toggle is greyed with a hint otherwise).
+  Baritone-driven mining is blatant automation — singleplayer / your-own-server only.
 - **Mining preview overlay** — draws a green outline around every block the active
   mode would break, so you can see the target region before it goes.
 - **Server-safe mode** — one switch that disables the detectable techniques: it caps
@@ -76,6 +83,7 @@ Settings persist across restarts (saved to `config/assist-excavation.json`).
 | Toggle assist     | `J`       |
 | Toggle auto-bridge| `K`       |
 | Toggle Lava Guard | unbound   |
+| Toggle Auto-Clear | unbound (needs Baritone) |
 | Open config       | unbound (use Mod Menu, or bind it in Controls) |
 
 Defaults were chosen to avoid conflicts with a heavily-bound setup; rebind freely in
@@ -90,6 +98,8 @@ A few features rely on packet tricks that anti-cheats (Grim/NCP/Vulcan) can flag
 - **Auto-bridge** and **Lava Guard** place blocks while you look anywhere by sending a
   **silent rotation** to the server (the camera doesn't actually turn).
 - **Auto-restock tools/blocks** send an **inventory swap** click with no inventory screen open.
+- **Auto-Clear** drives Baritone directly — this is full automation and **not** covered by
+  Server-Safe mode. Use it only where you accept that.
 
 On a vanilla / no-anti-cheat server or in singleplayer these are accepted. Elsewhere
 they may get you flagged or banned — use them only where you accept that risk.
