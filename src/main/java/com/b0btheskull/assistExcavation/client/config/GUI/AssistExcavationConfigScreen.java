@@ -615,7 +615,11 @@ public class AssistExcavationConfigScreen extends Screen {
                 Component.translatable("screen.assist-excavation.config.title"),
                 this.width / 2, 15, 0xFFFFFF);
 
-        if (this.minecraft != null && this.minecraft.player != null) {
+        // On the Auto tab with no Baritone, the "Requires Baritone" hint takes the info line; skip
+        // the real-reach readout there so the two don't stack.
+        boolean autoHint = category == TAB_AUTO && !BaritoneBridge.isAvailable();
+
+        if (!autoHint && this.minecraft != null && this.minecraft.player != null) {
             double realReach = this.minecraft.player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
             extractor.centeredText(this.font,
                     Component.translatable("screen.assist-excavation.config.real_reach", String.format("%.2f", realReach)),
@@ -628,10 +632,12 @@ public class AssistExcavationConfigScreen extends Screen {
                     this.width / 2, this.infoY - 12, 0xAAAAAA);
         }
 
-        if (category == TAB_AUTO && !BaritoneBridge.isAvailable()) {
+        if (autoHint) {
+            // Draw on the info line (below the controls, above Reset/Done), NOT infoY-12, which on
+            // this taller six-control tab would land on top of the last (Quantity) control.
             extractor.centeredText(this.font,
                     Component.translatable("screen.assist-excavation.config.autoclear.requires_baritone"),
-                    this.width / 2, this.infoY - 12, 0xFFAA55);
+                    this.width / 2, this.infoY, 0xFFAA55);
         }
     }
 

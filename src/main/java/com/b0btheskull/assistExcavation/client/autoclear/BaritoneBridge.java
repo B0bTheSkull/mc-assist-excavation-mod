@@ -14,8 +14,13 @@ import java.util.List;
  * stable command interface — resolve IBaritone, get its command manager, run "mine ...", "stop",
  * "set ..." — the surface shared across the various 26.x Baritone forks.
  *
- * Every method fails soft: on any reflection error it logs once and reports the bridge unavailable,
- * so a signature mismatch in some fork degrades to "Auto-Clear needs Baritone" instead of crashing.
+ * This is a hard isolation boundary: every reflective call catches {@link Throwable}, logs once, and
+ * reports the bridge unavailable. That is deliberate. {@code Class.forName("baritone.api.BaritoneAPI")}
+ * runs Baritone's static initializer (it resolves its provider via a ServiceLoader), so a broken /
+ * partial / mismatched fork can throw an {@link Error} (ExceptionInInitializerError, NoClassDefFoundError,
+ * ServiceConfigurationError) rather than a {@link ReflectiveOperationException}. Catching only the
+ * latter would let those escape into the client tick / render loop and crash the game — the exact
+ * failure this bridge exists to prevent. So we degrade to "Auto-Clear needs Baritone" instead.
  */
 @Environment(EnvType.CLIENT)
 public final class BaritoneBridge {
@@ -59,27 +64,30 @@ public final class BaritoneBridge {
             getCommandManager = ibaritone.getMethod("getCommandManager");
             execute = getCommandManager.getReturnType().getMethod("execute", String.class);
 
-            // Optional: mine process (idle signal + fallback start).
+            // Optional: mine process (idle signal + fallback start). A failure here (including a
+            // LinkageError from a return type that won't load) must NOT disable the resolved core.
             try {
                 getMineProcess = ibaritone.getMethod("getMineProcess");
                 Class<?> mineProc = getMineProcess.getReturnType();
                 mineIsActive = mineProc.getMethod("isActive");
                 mineByName = mineProc.getMethod("mineByName", int.class, String[].class);
-            } catch (ReflectiveOperationException ignored) {
+            } catch (Throwable ignored) {
                 // leave whichever resolved; the ones that didn't stay null and are guarded at use.
             }
             // Optional: pathing behaviour (secondary idle signal).
             try {
                 getPathingBehavior = ibaritone.getMethod("getPathingBehavior");
                 isPathing = getPathingBehavior.getReturnType().getMethod("isPathing");
-            } catch (ReflectiveOperationException ignored) {
+            } catch (Throwable ignored) {
                 getPathingBehavior = null;
                 isPathing = null;
             }
             return true;
-        } catch (ReflectiveOperationException e) {
-            LOGGER.info("Baritone API not found ({}); Auto-Clear disabled until Baritone is installed",
-                    e.getClass().getSimpleName());
+        } catch (Throwable t) {
+            // Includes ClassNotFoundException (no Baritone) and any Error from static init on a broken
+            // fork. Cache FALSE so we never retry-and-rethrow, and the feature stays disabled cleanly.
+            LOGGER.info("Baritone API unavailable ({}); Auto-Clear disabled until a working Baritone is installed",
+                    t.getClass().getSimpleName());
             return false;
         }
     }
@@ -92,7 +100,7 @@ public final class BaritoneBridge {
         try {
             Object provider = getProvider.invoke(null);
             return provider == null ? null : getPrimaryBaritone.invoke(provider);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (Throwable t) {
             return null;
         }
     }
@@ -103,9 +111,9 @@ public final class BaritoneBridge {
             Object cm = getCommandManager.invoke(baritone);
             Object ok = execute.invoke(cm, command);
             return !(ok instanceof Boolean) || (Boolean) ok;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (Throwable t) {
             if (!warnedExecute) {
-                LOGGER.warn("Baritone command '{}' failed via reflection", command, e);
+                LOGGER.warn("Baritone command '{}' failed via reflection", command, t);
                 warnedExecute = true;
             }
             return false;
@@ -139,8 +147,8 @@ public final class BaritoneBridge {
                     mineByName.invoke(mp, quantity, blockIds.toArray(new String[0]));
                     return true;
                 }
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                LOGGER.warn("Baritone mineByName fallback failed", e);
+            } catch (Throwable t) {
+                LOGGER.warn("Baritone mineByName fallback failed", t);
             }
         }
         return false;
@@ -176,7 +184,7 @@ public final class BaritoneBridge {
                         known = true;
                     }
                 }
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            } catch (Throwable ignored) {
                 // fall through to the pathing signal
             }
         }
@@ -190,7 +198,7 @@ public final class BaritoneBridge {
                         known = true;
                     }
                 }
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            } catch (Throwable ignored) {
                 // fall through
             }
         }
