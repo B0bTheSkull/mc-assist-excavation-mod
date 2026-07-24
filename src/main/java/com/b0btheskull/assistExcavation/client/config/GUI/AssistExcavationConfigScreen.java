@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import com.b0btheskull.assistExcavation.client.Common;
+import com.b0btheskull.assistExcavation.client.autoclear.BaritoneBridge;
 import com.b0btheskull.assistExcavation.client.config.ConfigManager;
 
 import java.util.ArrayList;
@@ -30,7 +31,8 @@ public class AssistExcavationConfigScreen extends Screen {
     private static final int TAB_DISPLAY = 3;
     private static final int TAB_PRESETS = 4;
     private static final int TAB_FILTER = 5;
-    private static final String[] TAB_KEYS = {"mining", "tools", "safety", "display", "presets", "filter"};
+    private static final int TAB_AUTO = 6;
+    private static final String[] TAB_KEYS = {"mining", "tools", "safety", "display", "presets", "filter", "auto"};
 
     private final Screen parent;
 
@@ -57,6 +59,13 @@ public class AssistExcavationConfigScreen extends Screen {
     private boolean hudStats;
     private boolean blockFilterEnabled;
     private final LinkedHashSet<String> blockWhitelist = new LinkedHashSet<>();
+    private boolean autoClearStopLowHealth;
+    private int autoClearHealthThreshold;
+    private boolean autoClearStopInventoryFull;
+    private boolean autoClearStopNoTargets;
+    private int autoClearQuantity;
+    private boolean autoClearExplore;
+    private EditBox autoClearQuantityBox;
 
     // First visible whitelist row on the Filter tab (mouse-wheel scrolled).
     private int filterScroll = 0;
@@ -98,6 +107,12 @@ public class AssistExcavationConfigScreen extends Screen {
         this.blockFilterEnabled = Common.isBlockFilterEnabled();
         this.blockWhitelist.clear();
         this.blockWhitelist.addAll(Common.getBlockWhitelist());
+        this.autoClearStopLowHealth = Common.isAutoClearStopLowHealth();
+        this.autoClearHealthThreshold = Common.getAutoClearHealthThreshold();
+        this.autoClearStopInventoryFull = Common.isAutoClearStopInventoryFull();
+        this.autoClearStopNoTargets = Common.isAutoClearStopNoTargets();
+        this.autoClearQuantity = Common.getAutoClearQuantity();
+        this.autoClearExplore = Common.isAutoClearExplore();
     }
 
     @Override
@@ -268,6 +283,62 @@ public class AssistExcavationConfigScreen extends Screen {
                     shown++;
                 }
             }
+            case TAB_AUTO -> {
+                boolean hasBaritone = BaritoneBridge.isAvailable();
+
+                Button lowHp = toggle(x, y, colW, h, this::getAutoLowHealthText,
+                        () -> autoClearStopLowHealth = !autoClearStopLowHealth);
+                lowHp.active = hasBaritone;
+                addRenderableWidget(lowHp);
+                y += pitch;
+
+                AutoHealthSlider hpSlider = new AutoHealthSlider(x, y, colW, h, getAutoHealthText(),
+                        (double) (autoClearHealthThreshold - Common.MIN_AUTOCLEAR_HEALTH)
+                                / (Common.MAX_AUTOCLEAR_HEALTH - Common.MIN_AUTOCLEAR_HEALTH));
+                hpSlider.active = hasBaritone;
+                addRenderableWidget(hpSlider);
+                y += pitch;
+
+                Button invFull = toggle(x, y, colW, h, this::getAutoInventoryText,
+                        () -> autoClearStopInventoryFull = !autoClearStopInventoryFull);
+                invFull.active = hasBaritone;
+                addRenderableWidget(invFull);
+                y += pitch;
+
+                Button noTargets = toggle(x, y, colW, h, this::getAutoNoTargetsText,
+                        () -> autoClearStopNoTargets = !autoClearStopNoTargets);
+                noTargets.active = hasBaritone;
+                addRenderableWidget(noTargets);
+                y += pitch;
+
+                Button explore = toggle(x, y, colW, h, this::getAutoExploreText,
+                        () -> autoClearExplore = !autoClearExplore);
+                explore.active = hasBaritone;
+                addRenderableWidget(explore);
+                y += pitch;
+
+                autoClearQuantityBox = new EditBox(this.font, x, y, colW, h,
+                        Component.translatable("screen.assist-excavation.config.autoclear.quantity_hint"));
+                autoClearQuantityBox.setMaxLength(5);
+                autoClearQuantityBox.setHint(Component.translatable("screen.assist-excavation.config.autoclear.quantity_hint"));
+                autoClearQuantityBox.setValue(Integer.toString(autoClearQuantity));
+                // Digits-only, coerced in the responder (EditBox has no setFilter in this mapping):
+                // any non-numeric / empty input reads as 0 (= unlimited), clamped again on save.
+                autoClearQuantityBox.setResponder(s -> {
+                    int parsed = 0;
+                    if (!s.isEmpty()) {
+                        try {
+                            parsed = Integer.parseInt(s.trim());
+                        } catch (NumberFormatException ignored) {
+                            parsed = 0;
+                        }
+                    }
+                    autoClearQuantity = parsed;
+                });
+                autoClearQuantityBox.setEditable(hasBaritone);
+                addRenderableWidget(autoClearQuantityBox);
+                y += pitch;
+            }
             default -> { }
         }
 
@@ -367,6 +438,12 @@ public class AssistExcavationConfigScreen extends Screen {
         Common.setHudStats(hudStats);
         Common.setBlockFilterEnabled(blockFilterEnabled);
         Common.setBlockWhitelist(blockWhitelist);
+        Common.setAutoClearStopLowHealth(autoClearStopLowHealth);
+        Common.setAutoClearHealthThreshold(autoClearHealthThreshold);
+        Common.setAutoClearStopInventoryFull(autoClearStopInventoryFull);
+        Common.setAutoClearStopNoTargets(autoClearStopNoTargets);
+        Common.setAutoClearQuantity(autoClearQuantity);
+        Common.setAutoClearExplore(autoClearExplore);
         // Persist to disk so settings survive a restart.
         ConfigManager.save();
     }
@@ -391,6 +468,12 @@ public class AssistExcavationConfigScreen extends Screen {
         hudStats = false;
         blockFilterEnabled = false;
         blockWhitelist.clear();
+        autoClearStopLowHealth = true;
+        autoClearHealthThreshold = 6;
+        autoClearStopInventoryFull = true;
+        autoClearStopNoTargets = true;
+        autoClearQuantity = 0;
+        autoClearExplore = false;
         filterScroll = 0;
         // Rebuild so sliders/toggles on the current tab reflect the reset values.
         rebuildWidgets();
@@ -472,6 +555,28 @@ public class AssistExcavationConfigScreen extends Screen {
         return onOff("screen.assist-excavation.config.filter", blockFilterEnabled);
     }
 
+    private MutableComponent getAutoLowHealthText() {
+        return onOff("screen.assist-excavation.config.autoclear.lowHealth", autoClearStopLowHealth);
+    }
+
+    private MutableComponent getAutoHealthText() {
+        // Health is a 0-20 half-heart scale; show the floor in hearts.
+        String hearts = String.format(java.util.Locale.ROOT, "%.1f", autoClearHealthThreshold / 2.0);
+        return Component.translatable("screen.assist-excavation.config.autoclear.healthThreshold", hearts);
+    }
+
+    private MutableComponent getAutoInventoryText() {
+        return onOff("screen.assist-excavation.config.autoclear.inventoryFull", autoClearStopInventoryFull);
+    }
+
+    private MutableComponent getAutoNoTargetsText() {
+        return onOff("screen.assist-excavation.config.autoclear.noTargets", autoClearStopNoTargets);
+    }
+
+    private MutableComponent getAutoExploreText() {
+        return onOff("screen.assist-excavation.config.autoclear.explore", autoClearExplore);
+    }
+
     /** Row label: "✕ &lt;block display name&gt;", falling back to the raw id if unresolvable. */
     private Component getFilterRowText(String id) {
         Identifier ident = Identifier.tryParse(id);
@@ -521,6 +626,12 @@ public class AssistExcavationConfigScreen extends Screen {
             extractor.centeredText(this.font,
                     Component.translatable("screen.assist-excavation.config.filter.empty"),
                     this.width / 2, this.infoY - 12, 0xAAAAAA);
+        }
+
+        if (category == TAB_AUTO && !BaritoneBridge.isAvailable()) {
+            extractor.centeredText(this.font,
+                    Component.translatable("screen.assist-excavation.config.autoclear.requires_baritone"),
+                    this.width / 2, this.infoY - 12, 0xFFAA55);
         }
     }
 
@@ -593,6 +704,28 @@ public class AssistExcavationConfigScreen extends Screen {
                     * (Common.MAX_LAVA_GUARD_RADIUS - Common.MIN_LAVA_GUARD_RADIUS))
                     + Common.MIN_LAVA_GUARD_RADIUS;
             this.setMessage(getLavaRadiusText());
+        }
+
+        @Override
+        protected void applyValue() {
+        }
+    }
+
+    // Custom slider for the Auto-Clear health floor (MIN_AUTOCLEAR_HEALTH..MAX_AUTOCLEAR_HEALTH)
+    private class AutoHealthSlider extends AbstractSliderButton {
+        public AutoHealthSlider(int x, int y, int width, int height, Component text, double value) {
+            super(x, y, width, height, text, value);
+            autoClearHealthThreshold = (int) Math.round(value
+                    * (Common.MAX_AUTOCLEAR_HEALTH - Common.MIN_AUTOCLEAR_HEALTH))
+                    + Common.MIN_AUTOCLEAR_HEALTH;
+        }
+
+        @Override
+        protected void updateMessage() {
+            autoClearHealthThreshold = (int) Math.round(this.value
+                    * (Common.MAX_AUTOCLEAR_HEALTH - Common.MIN_AUTOCLEAR_HEALTH))
+                    + Common.MIN_AUTOCLEAR_HEALTH;
+            this.setMessage(getAutoHealthText());
         }
 
         @Override
