@@ -69,6 +69,7 @@ public final class ConfigManager {
         int autoRepairHealthFloor = 8;
         int autoRepairNoTargetSeconds = 10;
         boolean autoRepairPreferNonMending = true;
+        boolean autoRepairAvoidSweep = true;
         int stripCorridorLength = 0;
         int stripBranchSpacing = 3;
         int stripBranchLength = 12;
@@ -141,6 +142,7 @@ public final class ConfigManager {
         Common.setAutoRepairHealthFloor(d.autoRepairHealthFloor);
         Common.setAutoRepairNoTargetSeconds(d.autoRepairNoTargetSeconds);
         Common.setAutoRepairPreferNonMending(d.autoRepairPreferNonMending);
+        Common.setAutoRepairAvoidSweep(d.autoRepairAvoidSweep);
         Common.setStripCorridorLength(d.stripCorridorLength);
         Common.setStripBranchSpacing(d.stripBranchSpacing);
         Common.setStripBranchLength(d.stripBranchLength);
@@ -244,6 +246,7 @@ public final class ConfigManager {
         d.autoRepairHealthFloor = Common.getAutoRepairHealthFloor();
         d.autoRepairNoTargetSeconds = Common.getAutoRepairNoTargetSeconds();
         d.autoRepairPreferNonMending = Common.isAutoRepairPreferNonMending();
+        d.autoRepairAvoidSweep = Common.isAutoRepairAvoidSweep();
         d.stripCorridorLength = Common.getStripCorridorLength();
         d.stripBranchSpacing = Common.getStripBranchSpacing();
         d.stripBranchLength = Common.getStripBranchLength();

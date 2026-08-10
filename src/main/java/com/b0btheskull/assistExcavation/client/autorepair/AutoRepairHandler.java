@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.slf4j.Logger;
@@ -217,6 +218,11 @@ public final class AutoRepairHandler {
      * wins as long as it stays within {@link #NON_MENDING_DAMAGE_BAND} of the best overall — a
      * Mending weapon in the main hand would otherwise absorb roughly half of every XP orb that
      * should be repairing the pickaxe.
+     *
+     * <p>With "avoid sweep" on (the default), swords are excluded outright. A fully-charged sword
+     * swing while standing still is exactly the vanilla sweeping-attack condition, which damages
+     * everything within a block of the target — at a silverfish farm that means killing the
+     * armadillos producing the silverfish. Axes and picks do not sweep.
      */
     private static void selectWeapon(LocalPlayer player) {
         Inventory inv = player.getInventory();
@@ -230,6 +236,9 @@ public final class AutoRepairHandler {
             if (stack.isEmpty()) {
                 continue;
             }
+            if (Common.isAutoRepairAvoidSweep() && stack.is(ItemTags.SWORDS)) {
+                continue; // a sword's sweep would hit whatever is standing near the target
+            }
             double damage = attackDamage(stack);
             if (damage > bestOverall) {
                 bestOverall = damage;
@@ -241,6 +250,8 @@ public final class AutoRepairHandler {
             }
         }
 
+        // Every hotbar item was excluded (an all-swords hotbar): keep the current hand rather than
+        // stand there unable to swing at all.
         int chosen = bestOverallSlot;
         if (Common.isAutoRepairPreferNonMending() && bestPlainSlot >= 0
                 && bestPlain >= bestOverall * NON_MENDING_DAMAGE_BAND) {

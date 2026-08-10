@@ -128,5 +128,6 @@
   "hud.assist-excavation.stats.stripmine": "Strip Mine: %s",
   "hud.assist-excavation.stats.stripmine.on": "%d blocks, %d ribs",
   "message.assist-excavation.stripmine.stopped.baritone": "§eStrip mine stopped: Baritone took over",
-  "message.assist-excavation.stripmine.stopped.creeper": "§cStrip mine stopped: creeper nearby"
+  "message.assist-excavation.stripmine.stopped.creeper": "§cStrip mine stopped: creeper nearby",
+  "screen.assist-excavation.config.autorepair.avoidSweep": "Avoid Sweep Damage: %s"
 }

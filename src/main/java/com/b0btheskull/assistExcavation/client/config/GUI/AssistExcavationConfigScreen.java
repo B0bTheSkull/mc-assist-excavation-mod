@@ -77,6 +77,7 @@ public class AssistExcavationConfigScreen extends Screen {
     private int autoRepairHealthFloor;
     private int autoRepairNoTargetSeconds;
     private boolean autoRepairPreferNonMending;
+    private boolean autoRepairAvoidSweep;
 
     // Strip-mine tab state.
     private int stripCorridorLength;
@@ -145,6 +146,7 @@ public class AssistExcavationConfigScreen extends Screen {
         this.autoRepairHealthFloor = Common.getAutoRepairHealthFloor();
         this.autoRepairNoTargetSeconds = Common.getAutoRepairNoTargetSeconds();
         this.autoRepairPreferNonMending = Common.isAutoRepairPreferNonMending();
+        this.autoRepairAvoidSweep = Common.isAutoRepairAvoidSweep();
         this.stripCorridorLength = Common.getStripCorridorLength();
         this.stripBranchSpacing = Common.getStripBranchSpacing();
         this.stripBranchLength = Common.getStripBranchLength();
@@ -438,6 +440,10 @@ public class AssistExcavationConfigScreen extends Screen {
                 addRenderableWidget(toggle(x, y, colW, h, this::getRepairPreferNonMendingText,
                         () -> autoRepairPreferNonMending = !autoRepairPreferNonMending));
                 y += pitch;
+
+                addRenderableWidget(toggle(x, y, colW, h, this::getRepairAvoidSweepText,
+                        () -> autoRepairAvoidSweep = !autoRepairAvoidSweep));
+                y += pitch;
             }
             case TAB_STRIP -> {
                 addRenderableWidget(new RepairSlider(x, y, colW, h,
@@ -585,6 +591,7 @@ public class AssistExcavationConfigScreen extends Screen {
         Common.setAutoRepairHealthFloor(autoRepairHealthFloor);
         Common.setAutoRepairNoTargetSeconds(autoRepairNoTargetSeconds);
         Common.setAutoRepairPreferNonMending(autoRepairPreferNonMending);
+        Common.setAutoRepairAvoidSweep(autoRepairAvoidSweep);
         Common.setStripCorridorLength(stripCorridorLength);
         Common.setStripBranchSpacing(stripBranchSpacing);
         Common.setStripBranchLength(stripBranchLength);
@@ -703,6 +710,10 @@ public class AssistExcavationConfigScreen extends Screen {
 
     private MutableComponent getBlockFilterText() {
         return onOff("screen.assist-excavation.config.filter", blockFilterEnabled);
+    }
+
+    private MutableComponent getRepairAvoidSweepText() {
+        return onOff("screen.assist-excavation.config.autorepair.avoidSweep", autoRepairAvoidSweep);
     }
 
     private MutableComponent getStripLengthText() {

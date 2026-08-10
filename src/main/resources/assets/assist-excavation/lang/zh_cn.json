@@ -118,5 +118,6 @@
   "hud.assist-excavation.stats.stripmine": "鱼骨挖矿：%s",
   "hud.assist-excavation.stats.stripmine.on": "%d 格，%d 条支道",
   "message.assist-excavation.stripmine.stopped.baritone": "§e鱼骨挖矿已停止：Baritone 接管了控制",
-  "message.assist-excavation.stripmine.stopped.creeper": "§c鱼骨挖矿已停止：附近有苦力怕"
+  "message.assist-excavation.stripmine.stopped.creeper": "§c鱼骨挖矿已停止：附近有苦力怕",
+  "screen.assist-excavation.config.autorepair.avoidSweep": "避免横扫伤害：%s"
 }

@@ -93,6 +93,7 @@ public class Common {
     private static Integer autoRepairHealthFloor = 8;      // bail out at/below this health (0-20 scale)
     private static Integer autoRepairNoTargetSeconds = 10; // bail out after this long with no silverfish
     private static boolean autoRepairPreferNonMending = true; // avoid a Mending weapon stealing XP orbs
+    private static boolean autoRepairAvoidSweep = true;      // never pick a sword: sweep hits bystanders
 
     // Strip mining. Engaged/disengaged is runtime state in StripMineHandler, not here.
     private static Integer stripCorridorLength = 0;      // 0 = unlimited
@@ -429,6 +430,15 @@ public class Common {
 
     public static void setAutoRepairPreferNonMending(boolean v) {
         Common.autoRepairPreferNonMending = v;
+    }
+
+    // autoRepairAvoidSweep getter/setter
+    public static boolean isAutoRepairAvoidSweep() {
+        return autoRepairAvoidSweep;
+    }
+
+    public static void setAutoRepairAvoidSweep(boolean v) {
+        Common.autoRepairAvoidSweep = v;
     }
 
     // stripCorridorLength getter/setter
