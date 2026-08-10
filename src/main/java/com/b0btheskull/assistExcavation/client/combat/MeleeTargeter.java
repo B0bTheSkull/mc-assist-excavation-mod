@@ -1,4 +1,4 @@
-package com.b0btheskull.assistExcavation.client.autorepair;
+package com.b0btheskull.assistExcavation.client.combat;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -6,18 +6,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.monster.Silverfish;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.function.Predicate;
+
 /**
- * Target selection, aiming and swing cadence for a repair session.
+ * Shared melee behaviour: pick a target, turn toward it at a capped rate, and swing on a fully
+ * charged attack meter.
  *
- * <p>Aim is stepped toward the target at a capped turn rate rather than snapped, so the view
- * moves the way a hand would. Swings only land on a fully-charged attack meter, which both
- * maximises damage per hit and gives the periodic cadence the feature wants.
+ * <p>Generalised out of the Auto-Repair silverfish code once strip-mining needed the same thing.
+ * Callers supply the filter — silverfish for a repair session, hostiles for corridor defence — so
+ * the aiming and cadence live in exactly one place.
  */
 @Environment(EnvType.CLIENT)
-public final class SilverfishTargeter {
+public final class MeleeTargeter {
     private static final Minecraft client = Minecraft.getInstance();
 
     /** Max degrees of view rotation per tick while homing in on a target. */
@@ -27,24 +30,24 @@ public final class SilverfishTargeter {
     /** Fallback interaction range if the attribute is unavailable. */
     private static final double FALLBACK_RANGE = 3.0;
 
-    private SilverfishTargeter() {
+    private MeleeTargeter() {
     }
 
-    /** Nearest living silverfish inside attack range, or null. */
-    public static Silverfish findTarget(LocalPlayer player) {
+    /** Nearest living entity matching {@code filter} inside attack range, or null. */
+    public static LivingEntity findTarget(LocalPlayer player, Predicate<LivingEntity> filter) {
         if (client.level == null) {
             return null;
         }
         double range = attackRange(player);
         Vec3 eye = player.getEyePosition();
-        Silverfish best = null;
+        LivingEntity best = null;
         double bestDistSq = Double.MAX_VALUE;
-        for (Silverfish fish : client.level.getEntitiesOfClass(Silverfish.class,
-                player.getBoundingBox().inflate(range), Silverfish::isAlive)) {
-            double distSq = fish.getBoundingBox().distanceToSqr(eye);
+        for (LivingEntity entity : client.level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(range), e -> e.isAlive() && filter.test(e))) {
+            double distSq = entity.getBoundingBox().distanceToSqr(eye);
             if (distSq <= range * range && distSq < bestDistSq) {
                 bestDistSq = distSq;
-                best = fish;
+                best = entity;
             }
         }
         return best;
@@ -54,7 +57,7 @@ public final class SilverfishTargeter {
      * Step the player's view toward {@code target} by at most {@link #MAX_TURN_PER_TICK}.
      * Returns true once the view is pointed close enough to swing.
      */
-    public static boolean aimAt(LocalPlayer player, Silverfish target) {
+    public static boolean aimAt(LocalPlayer player, LivingEntity target) {
         Vec3 eye = player.getEyePosition();
         Vec3 aim = target.getBoundingBox().getCenter();
         double dx = aim.x - eye.x;
@@ -81,7 +84,7 @@ public final class SilverfishTargeter {
     }
 
     /** Land one attack on the target. */
-    public static void attack(LocalPlayer player, Silverfish target) {
+    public static void attack(LocalPlayer player, LivingEntity target) {
         if (client.gameMode == null) {
             return;
         }
@@ -90,7 +93,7 @@ public final class SilverfishTargeter {
     }
 
     /** The player's real entity-interaction range, so we never swing further than the server allows. */
-    private static double attackRange(LocalPlayer player) {
+    public static double attackRange(LocalPlayer player) {
         try {
             return player.entityInteractionRange();
         } catch (Throwable ignored) {

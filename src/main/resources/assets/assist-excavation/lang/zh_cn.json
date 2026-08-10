@@ -101,8 +101,8 @@
   "screen.assist-excavation.config.strip.torch": "每隔放置火把：%d",
   "screen.assist-excavation.config.strip.torch_off": "放置火把：关闭",
   "screen.assist-excavation.config.strip.health": "生命下限：%s 颗心",
-  "screen.assist-excavation.config.strip.mob": "怪物接近时停止：%d 格",
-  "screen.assist-excavation.config.strip.mob_off": "怪物接近时停止：关闭",
+  "screen.assist-excavation.config.strip.mob": "苦力怕警戒距离：%d 格",
+  "screen.assist-excavation.config.strip.mob_off": "苦力怕警戒距离：关闭",
   "screen.assist-excavation.config.strip.inventoryFull": "背包满时停止：%s",
   "message.assist-excavation.stripmine.started": "§6鱼骨挖矿已开始",
   "message.assist-excavation.stripmine.busy": "§e请先停止自动清理",
@@ -117,5 +117,6 @@
   "message.assist-excavation.autoclear.busy": "§e请先停止鱼骨挖矿",
   "hud.assist-excavation.stats.stripmine": "鱼骨挖矿：%s",
   "hud.assist-excavation.stats.stripmine.on": "%d 格，%d 条支道",
-  "message.assist-excavation.stripmine.stopped.baritone": "§e鱼骨挖矿已停止：Baritone 接管了控制"
+  "message.assist-excavation.stripmine.stopped.baritone": "§e鱼骨挖矿已停止：Baritone 接管了控制",
+  "message.assist-excavation.stripmine.stopped.creeper": "§c鱼骨挖矿已停止：附近有苦力怕"
 }

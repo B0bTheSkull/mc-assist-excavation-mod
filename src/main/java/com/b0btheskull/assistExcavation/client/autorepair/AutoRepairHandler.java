@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
+import com.b0btheskull.assistExcavation.client.combat.MeleeTargeter;
 
 /**
  * Auto-Repair controller. While armed (keybind / config), it watches for Mending tools worn past
@@ -149,7 +151,7 @@ public final class AutoRepairHandler {
             return;
         }
 
-        Silverfish target = SilverfishTargeter.findTarget(player);
+        LivingEntity target = MeleeTargeter.findTarget(player, e -> e instanceof Silverfish);
         if (target == null) {
             if (++noTargetTicks >= Common.getAutoRepairNoTargetSeconds() * 20) {
                 beginRestore("message.assist-excavation.autorepair.stopped.no_targets");
@@ -158,8 +160,8 @@ public final class AutoRepairHandler {
         }
         noTargetTicks = 0;
 
-        if (SilverfishTargeter.aimAt(player, target) && SilverfishTargeter.swingReady(player)) {
-            SilverfishTargeter.attack(player, target);
+        if (MeleeTargeter.aimAt(player, target) && MeleeTargeter.swingReady(player)) {
+            MeleeTargeter.attack(player, target);
         }
     }
 

@@ -155,6 +155,18 @@ public final class StripMineHandler {
             return;
         }
 
+        // Fight off whatever wandered in before walking further into it. A creeper ends the run
+        // rather than starting a fight — see CorridorDefender.
+        CorridorDefender.Result defence = CorridorDefender.defend(player);
+        if (defence == CorridorDefender.Result.CREEPER) {
+            stop("message.assist-excavation.stripmine.stopped.creeper");
+            return;
+        }
+        if (defence == CorridorDefender.Result.FIGHTING) {
+            MovementDriver.release();
+            return;
+        }
+
         String reason = RunGuards.check(player, Common.getStripTorchInterval() > 0);
         if (reason != null) {
             stop(reason);
@@ -162,6 +174,13 @@ public final class StripMineHandler {
         }
         if (pattern.corridorComplete()) {
             stop("message.assist-excavation.stripmine.done");
+            return;
+        }
+
+        // Wall off any cave the corridor has broken into before carrying on. Sealing the hole is
+        // what keeps mobs from arriving at all; fighting them one at a time is a losing battle.
+        if (BreachSealer.sealOne(player, pattern.currentHeading())) {
+            MovementDriver.release();
             return;
         }
 

@@ -111,8 +111,8 @@
   "screen.assist-excavation.config.strip.torch": "Torch Every: %d",
   "screen.assist-excavation.config.strip.torch_off": "Torch Every: Off",
   "screen.assist-excavation.config.strip.health": "Health Floor: %s hearts",
-  "screen.assist-excavation.config.strip.mob": "Stop On Mob Within: %d",
-  "screen.assist-excavation.config.strip.mob_off": "Stop On Mob Within: Off",
+  "screen.assist-excavation.config.strip.mob": "Creeper Standoff: %d blocks",
+  "screen.assist-excavation.config.strip.mob_off": "Creeper Standoff: Off",
   "screen.assist-excavation.config.strip.inventoryFull": "Stop When Inventory Full: %s",
   "message.assist-excavation.stripmine.started": "§6Strip mine started",
   "message.assist-excavation.stripmine.busy": "§eStop Auto-Clear first",
@@ -127,5 +127,6 @@
   "message.assist-excavation.autoclear.busy": "§eStop the strip mine first",
   "hud.assist-excavation.stats.stripmine": "Strip Mine: %s",
   "hud.assist-excavation.stats.stripmine.on": "%d blocks, %d ribs",
-  "message.assist-excavation.stripmine.stopped.baritone": "§eStrip mine stopped: Baritone took over"
+  "message.assist-excavation.stripmine.stopped.baritone": "§eStrip mine stopped: Baritone took over",
+  "message.assist-excavation.stripmine.stopped.creeper": "§cStrip mine stopped: creeper nearby"
 }
