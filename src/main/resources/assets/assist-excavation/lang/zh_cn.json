@@ -116,5 +116,6 @@
   "message.assist-excavation.stripmine.stopped.stuck": "§e鱼骨挖矿已停止：无法前进",
   "message.assist-excavation.autoclear.busy": "§e请先停止鱼骨挖矿",
   "hud.assist-excavation.stats.stripmine": "鱼骨挖矿：%s",
-  "hud.assist-excavation.stats.stripmine.on": "%d 格，%d 条支道"
+  "hud.assist-excavation.stats.stripmine.on": "%d 格，%d 条支道",
+  "message.assist-excavation.stripmine.stopped.baritone": "§e鱼骨挖矿已停止：Baritone 接管了控制"
 }

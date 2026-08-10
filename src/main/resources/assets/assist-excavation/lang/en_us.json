@@ -126,5 +126,6 @@
   "message.assist-excavation.stripmine.stopped.stuck": "§eStrip mine stopped: not making progress",
   "message.assist-excavation.autoclear.busy": "§eStop the strip mine first",
   "hud.assist-excavation.stats.stripmine": "Strip Mine: %s",
-  "hud.assist-excavation.stats.stripmine.on": "%d blocks, %d ribs"
+  "hud.assist-excavation.stats.stripmine.on": "%d blocks, %d ribs",
+  "message.assist-excavation.stripmine.stopped.baritone": "§eStrip mine stopped: Baritone took over"
 }

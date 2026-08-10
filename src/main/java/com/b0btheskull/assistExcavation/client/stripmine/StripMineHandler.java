@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
+import com.b0btheskull.assistExcavation.client.autoclear.BaritoneBridge;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
 
@@ -36,6 +37,14 @@ public final class StripMineHandler {
     private static final int MODE_TUNNEL = 2;
     /** Ticks to wait for the miner to clear the face before deciding it is done. */
     private static final int FACE_CHECK_GRACE = 2;
+    /**
+     * Consecutive ticks of Baritone reporting active before we yield the player to it. Baritone can
+     * be driven straight from chat ("#mine", "#goto") without going through Auto-Clear, and two
+     * things steering the player at once produces a mess. Confirmation ticks mirror
+     * AutoClearHandler's, because on an obfuscated build the active signal is inferred and noisy.
+     */
+    private static final int BARITONE_CONFIRM_TICKS = 20;
+    private static final int BARITONE_CONFIRM_TICKS_COARSE = 60;
 
     private enum State { IDLE, DIG_FACE, ADVANCE, STOPPING }
 
@@ -45,6 +54,7 @@ public final class StripMineHandler {
     private static boolean previousExcavationEnabled = false;
     private static int blocksSinceTorch = 0;
     private static int faceGrace = 0;
+    private static int baritoneActiveTicks = 0;
     private static String pendingReasonKey = null;
 
     private StripMineHandler() {
@@ -102,6 +112,7 @@ public final class StripMineHandler {
         MovementDriver.face(player, heading);
         blocksSinceTorch = 0;
         faceGrace = 0;
+        baritoneActiveTicks = 0;
         state = State.DIG_FACE;
         overlay("message.assist-excavation.stripmine.started");
         LOGGER.info("Strip mine engaged: heading {}, spacing {}, rib {}, length {}",
@@ -139,6 +150,11 @@ public final class StripMineHandler {
             return;
         }
 
+        if (baritoneTookOver()) {
+            stop("message.assist-excavation.stripmine.stopped.baritone");
+            return;
+        }
+
         String reason = RunGuards.check(player, Common.getStripTorchInterval() > 0);
         if (reason != null) {
             stop(reason);
@@ -156,6 +172,20 @@ public final class StripMineHandler {
             case ADVANCE -> tickAdvance(player);
             default -> { }
         }
+    }
+
+    /**
+     * Whether Baritone has started driving the player from outside Auto-Clear. Requires the signal
+     * to hold for several ticks so a noisy inferred signal can't end a run spuriously.
+     */
+    private static boolean baritoneTookOver() {
+        if (!BaritoneBridge.isAvailable() || !BaritoneBridge.isActive()) {
+            baritoneActiveTicks = 0;
+            return false;
+        }
+        int confirm = BaritoneBridge.idleSignalIsCoarse()
+                ? BARITONE_CONFIRM_TICKS_COARSE : BARITONE_CONFIRM_TICKS;
+        return ++baritoneActiveTicks >= confirm;
     }
 
     /**
@@ -234,6 +264,7 @@ public final class StripMineHandler {
         previousExcavationEnabled = false;
         blocksSinceTorch = 0;
         faceGrace = 0;
+        baritoneActiveTicks = 0;
     }
 
     private static void overlay(String key) {
