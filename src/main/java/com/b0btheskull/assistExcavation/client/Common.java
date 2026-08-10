@@ -19,6 +19,14 @@ public class Common {
     public static final int MAX_AUTOCLEAR_HEALTH = 19;
     public static final int MIN_AUTOCLEAR_QUANTITY = 0;  // 0 = unlimited
     public static final int MAX_AUTOCLEAR_QUANTITY = 4096;
+    public static final int MIN_AUTOREPAIR_PCT = 1;         // engage threshold, % of max durability
+    public static final int MAX_AUTOREPAIR_PCT = 99;
+    public static final int MIN_AUTOREPAIR_TARGET_PCT = 50; // repair-until target, % of max durability
+    public static final int MAX_AUTOREPAIR_TARGET_PCT = 100;
+    public static final int MIN_AUTOREPAIR_HEALTH = 1;      // health floor bounds (0-20 scale)
+    public static final int MAX_AUTOREPAIR_HEALTH = 19;
+    public static final int MIN_AUTOREPAIR_TIMEOUT = 1;     // "no silverfish seen" timeout, seconds
+    public static final int MAX_AUTOREPAIR_TIMEOUT = 60;
 
     private static Integer delayTicks = 0;            // default delay between blocks
     private static Integer reach = 1;                 // default reach
@@ -64,6 +72,15 @@ public class Common {
     private static boolean autoClearStopNoTargets = true;
     private static Integer autoClearQuantity = 0;          // 0 = unlimited
     private static boolean autoClearExplore = false;       // maps to Baritone exploreForBlocks
+
+    // Auto-Repair: armed/disarmed is persisted here (like lavaGuard); whether a repair session is
+    // actively running is runtime state in AutoRepairHandler.
+    private static boolean autoRepairEnabled = false;
+    private static Integer autoRepairThresholdPct = 25;    // engage when a Mending tool drops below this %
+    private static Integer autoRepairTargetPct = 100;      // repair each tool up to this %
+    private static Integer autoRepairHealthFloor = 8;      // bail out at/below this health (0-20 scale)
+    private static Integer autoRepairNoTargetSeconds = 10; // bail out after this long with no silverfish
+    private static boolean autoRepairPreferNonMending = true; // avoid a Mending weapon stealing XP orbs
 
     // delayTicks getter/setter
     public static Integer getDelayTicks() {
@@ -326,5 +343,70 @@ public class Common {
 
     public static void setAutoClearExplore(boolean v) {
         Common.autoClearExplore = v;
+    }
+
+    // autoRepairEnabled getter/setter
+    public static boolean isAutoRepairEnabled() {
+        return autoRepairEnabled;
+    }
+
+    public static void setAutoRepairEnabled(boolean v) {
+        Common.autoRepairEnabled = v;
+    }
+
+    // autoRepairThresholdPct getter/setter
+    public static Integer getAutoRepairThresholdPct() {
+        return autoRepairThresholdPct;
+    }
+
+    public static void setAutoRepairThresholdPct(Integer v) {
+        if (v != null) {
+            Common.autoRepairThresholdPct = Math.max(MIN_AUTOREPAIR_PCT, Math.min(MAX_AUTOREPAIR_PCT, v));
+        }
+    }
+
+    // autoRepairTargetPct getter/setter
+    public static Integer getAutoRepairTargetPct() {
+        return autoRepairTargetPct;
+    }
+
+    public static void setAutoRepairTargetPct(Integer v) {
+        if (v != null) {
+            Common.autoRepairTargetPct =
+                    Math.max(MIN_AUTOREPAIR_TARGET_PCT, Math.min(MAX_AUTOREPAIR_TARGET_PCT, v));
+        }
+    }
+
+    // autoRepairHealthFloor getter/setter
+    public static Integer getAutoRepairHealthFloor() {
+        return autoRepairHealthFloor;
+    }
+
+    public static void setAutoRepairHealthFloor(Integer v) {
+        if (v != null) {
+            Common.autoRepairHealthFloor =
+                    Math.max(MIN_AUTOREPAIR_HEALTH, Math.min(MAX_AUTOREPAIR_HEALTH, v));
+        }
+    }
+
+    // autoRepairNoTargetSeconds getter/setter
+    public static Integer getAutoRepairNoTargetSeconds() {
+        return autoRepairNoTargetSeconds;
+    }
+
+    public static void setAutoRepairNoTargetSeconds(Integer v) {
+        if (v != null) {
+            Common.autoRepairNoTargetSeconds =
+                    Math.max(MIN_AUTOREPAIR_TIMEOUT, Math.min(MAX_AUTOREPAIR_TIMEOUT, v));
+        }
+    }
+
+    // autoRepairPreferNonMending getter/setter
+    public static boolean isAutoRepairPreferNonMending() {
+        return autoRepairPreferNonMending;
+    }
+
+    public static void setAutoRepairPreferNonMending(boolean v) {
+        Common.autoRepairPreferNonMending = v;
     }
 }

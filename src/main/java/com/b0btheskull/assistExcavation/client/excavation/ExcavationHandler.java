@@ -26,6 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
+import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
 
 import java.util.*;
@@ -85,6 +86,12 @@ public class ExcavationHandler {
         // Auto-Clear (Baritone) owns the player while engaged; suspend the reach-based miner so the
         // two don't fight over breaking/tool-switching. resetState() restores any switched tool slot.
         if (AutoClearHandler.isEngaged()) {
+            resetState();
+            return;
+        }
+        // Auto-Repair owns both hands during a session (offhand swaps, weapon in the main hand),
+        // so the miner stands down until the tools are topped off and the hands are restored.
+        if (AutoRepairHandler.isEngaged()) {
             resetState();
             return;
         }

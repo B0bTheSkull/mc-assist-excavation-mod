@@ -63,6 +63,12 @@ public final class ConfigManager {
         boolean autoClearStopNoTargets = true;
         int autoClearQuantity = 0;
         boolean autoClearExplore = false;
+        boolean autoRepairEnabled = false;
+        int autoRepairThresholdPct = 25;
+        int autoRepairTargetPct = 100;
+        int autoRepairHealthFloor = 8;
+        int autoRepairNoTargetSeconds = 10;
+        boolean autoRepairPreferNonMending = true;
     }
 
     /** Read the file into {@link Common}. Writes defaults if the file is missing or unreadable. */
@@ -122,6 +128,12 @@ public final class ConfigManager {
         Common.setAutoClearStopNoTargets(d.autoClearStopNoTargets);
         Common.setAutoClearQuantity(d.autoClearQuantity);
         Common.setAutoClearExplore(d.autoClearExplore);
+        Common.setAutoRepairEnabled(d.autoRepairEnabled);
+        Common.setAutoRepairThresholdPct(d.autoRepairThresholdPct);
+        Common.setAutoRepairTargetPct(d.autoRepairTargetPct);
+        Common.setAutoRepairHealthFloor(d.autoRepairHealthFloor);
+        Common.setAutoRepairNoTargetSeconds(d.autoRepairNoTargetSeconds);
+        Common.setAutoRepairPreferNonMending(d.autoRepairPreferNonMending);
     }
 
     // ---- Named presets (stored separately in assist-excavation-presets.json) ----
@@ -212,6 +224,12 @@ public final class ConfigManager {
         d.autoClearStopNoTargets = Common.isAutoClearStopNoTargets();
         d.autoClearQuantity = Common.getAutoClearQuantity();
         d.autoClearExplore = Common.isAutoClearExplore();
+        d.autoRepairEnabled = Common.isAutoRepairEnabled();
+        d.autoRepairThresholdPct = Common.getAutoRepairThresholdPct();
+        d.autoRepairTargetPct = Common.getAutoRepairTargetPct();
+        d.autoRepairHealthFloor = Common.getAutoRepairHealthFloor();
+        d.autoRepairNoTargetSeconds = Common.getAutoRepairNoTargetSeconds();
+        d.autoRepairPreferNonMending = Common.isAutoRepairPreferNonMending();
         return d;
     }
 }

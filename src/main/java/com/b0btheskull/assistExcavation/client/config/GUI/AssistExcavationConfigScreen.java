@@ -32,7 +32,9 @@ public class AssistExcavationConfigScreen extends Screen {
     private static final int TAB_PRESETS = 4;
     private static final int TAB_FILTER = 5;
     private static final int TAB_AUTO = 6;
-    private static final String[] TAB_KEYS = {"mining", "tools", "safety", "display", "presets", "filter", "auto"};
+    private static final int TAB_REPAIR = 7;
+    private static final String[] TAB_KEYS =
+            {"mining", "tools", "safety", "display", "presets", "filter", "auto", "repair"};
 
     private final Screen parent;
 
@@ -66,6 +68,14 @@ public class AssistExcavationConfigScreen extends Screen {
     private int autoClearQuantity;
     private boolean autoClearExplore;
     private EditBox autoClearQuantityBox;
+
+    // Auto-Repair tab state.
+    private boolean autoRepairEnabled;
+    private int autoRepairThresholdPct;
+    private int autoRepairTargetPct;
+    private int autoRepairHealthFloor;
+    private int autoRepairNoTargetSeconds;
+    private boolean autoRepairPreferNonMending;
 
     // First visible whitelist row on the Filter tab (mouse-wheel scrolled).
     private int filterScroll = 0;
@@ -113,6 +123,12 @@ public class AssistExcavationConfigScreen extends Screen {
         this.autoClearStopNoTargets = Common.isAutoClearStopNoTargets();
         this.autoClearQuantity = Common.getAutoClearQuantity();
         this.autoClearExplore = Common.isAutoClearExplore();
+        this.autoRepairEnabled = Common.isAutoRepairEnabled();
+        this.autoRepairThresholdPct = Common.getAutoRepairThresholdPct();
+        this.autoRepairTargetPct = Common.getAutoRepairTargetPct();
+        this.autoRepairHealthFloor = Common.getAutoRepairHealthFloor();
+        this.autoRepairNoTargetSeconds = Common.getAutoRepairNoTargetSeconds();
+        this.autoRepairPreferNonMending = Common.isAutoRepairPreferNonMending();
     }
 
     @Override
@@ -339,6 +355,36 @@ public class AssistExcavationConfigScreen extends Screen {
                 addRenderableWidget(autoClearQuantityBox);
                 y += pitch;
             }
+            case TAB_REPAIR -> {
+                addRenderableWidget(toggle(x, y, colW, h, this::getRepairEnabledText,
+                        () -> autoRepairEnabled = !autoRepairEnabled));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_AUTOREPAIR_PCT, Common.MAX_AUTOREPAIR_PCT, autoRepairThresholdPct,
+                        v -> autoRepairThresholdPct = v, this::getRepairThresholdText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_AUTOREPAIR_TARGET_PCT, Common.MAX_AUTOREPAIR_TARGET_PCT,
+                        autoRepairTargetPct, v -> autoRepairTargetPct = v, this::getRepairTargetText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_AUTOREPAIR_HEALTH, Common.MAX_AUTOREPAIR_HEALTH,
+                        autoRepairHealthFloor, v -> autoRepairHealthFloor = v, this::getRepairHealthText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_AUTOREPAIR_TIMEOUT, Common.MAX_AUTOREPAIR_TIMEOUT,
+                        autoRepairNoTargetSeconds, v -> autoRepairNoTargetSeconds = v,
+                        this::getRepairTimeoutText));
+                y += pitch;
+
+                addRenderableWidget(toggle(x, y, colW, h, this::getRepairPreferNonMendingText,
+                        () -> autoRepairPreferNonMending = !autoRepairPreferNonMending));
+                y += pitch;
+            }
             default -> { }
         }
 
@@ -444,6 +490,12 @@ public class AssistExcavationConfigScreen extends Screen {
         Common.setAutoClearStopNoTargets(autoClearStopNoTargets);
         Common.setAutoClearQuantity(autoClearQuantity);
         Common.setAutoClearExplore(autoClearExplore);
+        Common.setAutoRepairEnabled(autoRepairEnabled);
+        Common.setAutoRepairThresholdPct(autoRepairThresholdPct);
+        Common.setAutoRepairTargetPct(autoRepairTargetPct);
+        Common.setAutoRepairHealthFloor(autoRepairHealthFloor);
+        Common.setAutoRepairNoTargetSeconds(autoRepairNoTargetSeconds);
+        Common.setAutoRepairPreferNonMending(autoRepairPreferNonMending);
         // Persist to disk so settings survive a restart.
         ConfigManager.save();
     }
@@ -553,6 +605,35 @@ public class AssistExcavationConfigScreen extends Screen {
 
     private MutableComponent getBlockFilterText() {
         return onOff("screen.assist-excavation.config.filter", blockFilterEnabled);
+    }
+
+    private MutableComponent getRepairEnabledText() {
+        return onOff("screen.assist-excavation.config.autorepair.enabled", autoRepairEnabled);
+    }
+
+    private MutableComponent getRepairThresholdText() {
+        return Component.translatable("screen.assist-excavation.config.autorepair.threshold",
+                autoRepairThresholdPct);
+    }
+
+    private MutableComponent getRepairTargetText() {
+        return Component.translatable("screen.assist-excavation.config.autorepair.target",
+                autoRepairTargetPct);
+    }
+
+    private MutableComponent getRepairHealthText() {
+        String hearts = String.format(java.util.Locale.ROOT, "%.1f", autoRepairHealthFloor / 2.0);
+        return Component.translatable("screen.assist-excavation.config.autorepair.healthFloor", hearts);
+    }
+
+    private MutableComponent getRepairTimeoutText() {
+        return Component.translatable("screen.assist-excavation.config.autorepair.timeout",
+                autoRepairNoTargetSeconds);
+    }
+
+    private MutableComponent getRepairPreferNonMendingText() {
+        return onOff("screen.assist-excavation.config.autorepair.preferNonMending",
+                autoRepairPreferNonMending);
     }
 
     private MutableComponent getAutoLowHealthText() {
@@ -710,6 +791,39 @@ public class AssistExcavationConfigScreen extends Screen {
                     * (Common.MAX_LAVA_GUARD_RADIUS - Common.MIN_LAVA_GUARD_RADIUS))
                     + Common.MIN_LAVA_GUARD_RADIUS;
             this.setMessage(getLavaRadiusText());
+        }
+
+        @Override
+        protected void applyValue() {
+        }
+    }
+
+    /**
+     * Integer slider for the Auto-Repair tab. Writes through {@code sink} and pulls its label from
+     * {@code label}, so one class covers all four ranges instead of four near-identical ones.
+     */
+    private class RepairSlider extends AbstractSliderButton {
+        private final int min;
+        private final int max;
+        private final java.util.function.IntConsumer sink;
+        private final Supplier<MutableComponent> label;
+
+        RepairSlider(int x, int y, int width, int height, int min, int max, int current,
+                     java.util.function.IntConsumer sink, Supplier<MutableComponent> label) {
+            super(x, y, width, height, label.get(), (double) (current - min) / (max - min));
+            this.min = min;
+            this.max = max;
+            this.sink = sink;
+            this.label = label;
+        }
+
+        @Override
+        protected void updateMessage() {
+            if (sink == null) {
+                return; // called from the super constructor, before our fields exist
+            }
+            sink.accept((int) Math.round(this.value * (max - min)) + min);
+            this.setMessage(label.get());
         }
 
         @Override

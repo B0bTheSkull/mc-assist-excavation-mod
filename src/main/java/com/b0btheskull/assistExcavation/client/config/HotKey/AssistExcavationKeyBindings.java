@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
+import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
 import com.b0btheskull.assistExcavation.client.config.GUI.AssistExcavationConfigScreen;
 
 @Environment(EnvType.CLIENT)
@@ -35,6 +36,9 @@ public class AssistExcavationKeyBindings {
 
     // Auto-Clear (Baritone) toggle key. Defaults to unbound; delegates to AutoClearHandler.
     public static KeyMapping toggleAutoClearKey;
+
+    // Auto-Repair arm/disarm key. Defaults to unbound; delegates to AutoRepairHandler.
+    public static KeyMapping toggleAutoRepairKey;
 
     // Whether assist excavation is currently enabled.
     private static boolean excavationEnabled = false;
@@ -67,6 +71,13 @@ public class AssistExcavationKeyBindings {
         // Auto-Clear toggle (default unbound)
         toggleAutoClearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.autoclear",
+                GLFW.GLFW_KEY_UNKNOWN,
+                CATEGORY
+        ));
+
+        // Auto-Repair toggle (default unbound)
+        toggleAutoRepairKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.assist-excavation.autorepair",
                 GLFW.GLFW_KEY_UNKNOWN,
                 CATEGORY
         ));
@@ -116,9 +127,14 @@ public class AssistExcavationKeyBindings {
             while (toggleAutoClearKey.consumeClick()) {
                 AutoClearHandler.requestToggle();
             }
+
+            // Auto-Repair arm/disarm key: arms the Mending top-up sessions.
+            while (toggleAutoRepairKey.consumeClick()) {
+                AutoRepairHandler.requestToggle();
+            }
         });
 
-        LOGGER.info("Key bindings registered: toggle (J), config (unbound), lava guard (unbound), auto-clear (unbound)");
+        LOGGER.info("Key bindings registered: toggle (J), config (unbound), lava guard (unbound), auto-clear (unbound), auto-repair (unbound)");
     }
 
     /**

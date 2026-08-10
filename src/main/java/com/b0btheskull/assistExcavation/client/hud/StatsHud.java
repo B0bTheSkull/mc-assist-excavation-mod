@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
+import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
 import com.b0btheskull.assistExcavation.client.excavation.ExcavationHandler;
 
@@ -30,7 +31,7 @@ public final class StatsHud implements HudElement {
     private static final int DUR_LOW = 0xFFFF5555;
     private static final int MARGIN = 4;
     private static final int LINE_HEIGHT = 10;
-    private static final int LINES = 6; // title, state, mode, tool, mined, auto-clear
+    private static final int LINES = 7; // title, state, mode, tool, mined, auto-clear, auto-repair
 
     /** Vertical space (px) the stats block occupies from the top of the screen when visible, else 0. */
     public static int reservedHeight() {
@@ -108,6 +109,19 @@ public final class StatsHud implements HudElement {
         drawRight(extractor, font,
                 Component.translatable("hud.assist-excavation.stats.autoclear", autoVal),
                 right, y, autoOn ? ENABLED_COLOR : DISABLED_COLOR);
+        y += LINE_HEIGHT;
+
+        // Auto-Repair state: engaged (with tools left), armed and waiting, or off.
+        boolean repairArmed = Common.isAutoRepairEnabled();
+        boolean repairEngaged = AutoRepairHandler.isEngaged();
+        Component repairVal = repairEngaged
+                ? Component.translatable("hud.assist-excavation.stats.autorepair.on",
+                        AutoRepairHandler.remainingToolCount())
+                : Component.translatable(repairArmed
+                        ? "hud.assist-excavation.stats.autorepair.armed" : "options.off");
+        drawRight(extractor, font,
+                Component.translatable("hud.assist-excavation.stats.autorepair", repairVal),
+                right, y, repairArmed ? ENABLED_COLOR : DISABLED_COLOR);
     }
 
     /** Draw a line right-aligned to {@code right} (its right edge lands on x = right). */
