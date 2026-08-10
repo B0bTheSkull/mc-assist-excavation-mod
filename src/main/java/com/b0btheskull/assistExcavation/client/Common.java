@@ -27,6 +27,18 @@ public class Common {
     public static final int MAX_AUTOREPAIR_HEALTH = 19;
     public static final int MIN_AUTOREPAIR_TIMEOUT = 1;     // "no silverfish seen" timeout, seconds
     public static final int MAX_AUTOREPAIR_TIMEOUT = 60;
+    public static final int MIN_STRIP_LENGTH = 0;           // 0 = unlimited corridor
+    public static final int MAX_STRIP_LENGTH = 4096;
+    public static final int MIN_STRIP_SPACING = 2;          // blocks of corridor between ribs
+    public static final int MAX_STRIP_SPACING = 16;
+    public static final int MIN_STRIP_BRANCH = 0;           // 0 = no ribs, corridor only
+    public static final int MAX_STRIP_BRANCH = 64;
+    public static final int MIN_STRIP_TORCH = 0;            // 0 = don't place torches
+    public static final int MAX_STRIP_TORCH = 32;
+    public static final int MIN_STRIP_HEALTH = 1;           // health floor (0-20 scale)
+    public static final int MAX_STRIP_HEALTH = 19;
+    public static final int MIN_STRIP_MOB_RADIUS = 0;       // 0 = don't stop for mobs
+    public static final int MAX_STRIP_MOB_RADIUS = 16;
 
     private static Integer delayTicks = 0;            // default delay between blocks
     private static Integer reach = 1;                 // default reach
@@ -81,6 +93,15 @@ public class Common {
     private static Integer autoRepairHealthFloor = 8;      // bail out at/below this health (0-20 scale)
     private static Integer autoRepairNoTargetSeconds = 10; // bail out after this long with no silverfish
     private static boolean autoRepairPreferNonMending = true; // avoid a Mending weapon stealing XP orbs
+
+    // Strip mining. Engaged/disengaged is runtime state in StripMineHandler, not here.
+    private static Integer stripCorridorLength = 0;      // 0 = unlimited
+    private static Integer stripBranchSpacing = 3;
+    private static Integer stripBranchLength = 12;       // 0 = corridor only
+    private static Integer stripTorchInterval = 8;       // 0 = no torches
+    private static Integer stripHealthFloor = 10;
+    private static Integer stripMobRadius = 8;           // 0 = don't stop for mobs
+    private static boolean stripStopInventoryFull = true;
 
     // delayTicks getter/setter
     public static Integer getDelayTicks() {
@@ -408,5 +429,80 @@ public class Common {
 
     public static void setAutoRepairPreferNonMending(boolean v) {
         Common.autoRepairPreferNonMending = v;
+    }
+
+    // stripCorridorLength getter/setter
+    public static Integer getStripCorridorLength() {
+        return stripCorridorLength;
+    }
+
+    public static void setStripCorridorLength(Integer v) {
+        if (v != null) {
+            Common.stripCorridorLength = Math.max(MIN_STRIP_LENGTH, Math.min(MAX_STRIP_LENGTH, v));
+        }
+    }
+
+    // stripBranchSpacing getter/setter
+    public static Integer getStripBranchSpacing() {
+        return stripBranchSpacing;
+    }
+
+    public static void setStripBranchSpacing(Integer v) {
+        if (v != null) {
+            Common.stripBranchSpacing = Math.max(MIN_STRIP_SPACING, Math.min(MAX_STRIP_SPACING, v));
+        }
+    }
+
+    // stripBranchLength getter/setter
+    public static Integer getStripBranchLength() {
+        return stripBranchLength;
+    }
+
+    public static void setStripBranchLength(Integer v) {
+        if (v != null) {
+            Common.stripBranchLength = Math.max(MIN_STRIP_BRANCH, Math.min(MAX_STRIP_BRANCH, v));
+        }
+    }
+
+    // stripTorchInterval getter/setter
+    public static Integer getStripTorchInterval() {
+        return stripTorchInterval;
+    }
+
+    public static void setStripTorchInterval(Integer v) {
+        if (v != null) {
+            Common.stripTorchInterval = Math.max(MIN_STRIP_TORCH, Math.min(MAX_STRIP_TORCH, v));
+        }
+    }
+
+    // stripHealthFloor getter/setter
+    public static Integer getStripHealthFloor() {
+        return stripHealthFloor;
+    }
+
+    public static void setStripHealthFloor(Integer v) {
+        if (v != null) {
+            Common.stripHealthFloor = Math.max(MIN_STRIP_HEALTH, Math.min(MAX_STRIP_HEALTH, v));
+        }
+    }
+
+    // stripMobRadius getter/setter
+    public static Integer getStripMobRadius() {
+        return stripMobRadius;
+    }
+
+    public static void setStripMobRadius(Integer v) {
+        if (v != null) {
+            Common.stripMobRadius = Math.max(MIN_STRIP_MOB_RADIUS, Math.min(MAX_STRIP_MOB_RADIUS, v));
+        }
+    }
+
+    // stripStopInventoryFull getter/setter
+    public static boolean isStripStopInventoryFull() {
+        return stripStopInventoryFull;
+    }
+
+    public static void setStripStopInventoryFull(boolean v) {
+        Common.stripStopInventoryFull = v;
     }
 }

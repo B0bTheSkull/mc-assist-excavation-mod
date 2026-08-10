@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
+import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
 import com.b0btheskull.assistExcavation.client.config.GUI.AssistExcavationConfigScreen;
 
 @Environment(EnvType.CLIENT)
@@ -39,6 +40,9 @@ public class AssistExcavationKeyBindings {
 
     // Auto-Repair arm/disarm key. Defaults to unbound; delegates to AutoRepairHandler.
     public static KeyMapping toggleAutoRepairKey;
+
+    // Strip-mine run toggle key. Defaults to unbound; delegates to StripMineHandler.
+    public static KeyMapping toggleStripMineKey;
 
     // Whether assist excavation is currently enabled.
     private static boolean excavationEnabled = false;
@@ -78,6 +82,13 @@ public class AssistExcavationKeyBindings {
         // Auto-Repair toggle (default unbound)
         toggleAutoRepairKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.autorepair",
+                GLFW.GLFW_KEY_UNKNOWN,
+                CATEGORY
+        ));
+
+        // Strip mine toggle (default unbound)
+        toggleStripMineKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.assist-excavation.stripmine",
                 GLFW.GLFW_KEY_UNKNOWN,
                 CATEGORY
         ));
@@ -132,6 +143,11 @@ public class AssistExcavationKeyBindings {
             while (toggleAutoRepairKey.consumeClick()) {
                 AutoRepairHandler.requestToggle();
             }
+
+            // Strip-mine key: starts/stops an automated branch-mining run.
+            while (toggleStripMineKey.consumeClick()) {
+                StripMineHandler.requestToggle();
+            }
         });
 
         LOGGER.info("Key bindings registered: toggle (J), config (unbound), lava guard (unbound), auto-clear (unbound), auto-repair (unbound)");
@@ -142,5 +158,13 @@ public class AssistExcavationKeyBindings {
      */
     public static boolean isExcavationEnabled() {
         return excavationEnabled;
+    }
+
+    /**
+     * Set the excavation flag directly. Used by the strip miner, which turns the miner on for the
+     * duration of a run and restores the previous setting when the run ends.
+     */
+    public static void setExcavationEnabled(boolean enabled) {
+        excavationEnabled = enabled;
     }
 }

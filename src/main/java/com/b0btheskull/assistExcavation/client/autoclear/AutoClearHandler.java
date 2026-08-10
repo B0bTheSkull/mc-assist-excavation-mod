@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
+import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,10 @@ public final class AutoClearHandler {
     private static final int STARTUP_GRACE_TICKS = 40;
     // Consecutive idle ticks (after grace) required before we call the run finished.
     private static final int IDLE_CONFIRM_TICKS = 20;
+    // Same, when the bridge only has the coarse idle signal (an obfuscated Baritone build, where
+    // "idle" is inferred from pathing progress). Mining a slow block between path segments reads as
+    // idle on that signal, so we need a longer confirmation before calling the run done.
+    private static final int IDLE_CONFIRM_TICKS_COARSE = 60;
 
     private static boolean engaged = false;
     private static int targetTypeCount = 0;    // how many block types this run targets (for the HUD)
@@ -60,6 +65,11 @@ public final class AutoClearHandler {
     private static void engage() {
         LocalPlayer player = client.player;
         if (player == null) {
+            return;
+        }
+        // Both drive the player; running them together makes them fight over movement.
+        if (StripMineHandler.isEngaged()) {
+            overlay("message.assist-excavation.autoclear.busy");
             return;
         }
         if (!BaritoneBridge.isAvailable()) {
@@ -132,10 +142,15 @@ public final class AutoClearHandler {
         // "stop on no targets" is on OR a quantity target is set (Baritone stops itself at N).
         if (graceTicks > 0) {
             graceTicks--;
+            // Sample (and discard) the signal during grace: on an obfuscated build this is what lets
+            // the bridge probe which IBaritoneProcess boolean is isActive(), while the mine is
+            // definitely running and the answer is unambiguous.
+            BaritoneBridge.isActive();
         } else if (Common.isAutoClearStopNoTargets() || Common.getAutoClearQuantity() > 0) {
+            int confirmTicks = BaritoneBridge.idleSignalIsCoarse() ? IDLE_CONFIRM_TICKS_COARSE : IDLE_CONFIRM_TICKS;
             if (BaritoneBridge.isActive()) {
                 idleTicks = 0;
-            } else if (++idleTicks >= IDLE_CONFIRM_TICKS) {
+            } else if (++idleTicks >= confirmTicks) {
                 disengage("message.assist-excavation.autoclear.stopped.done");
             }
         }

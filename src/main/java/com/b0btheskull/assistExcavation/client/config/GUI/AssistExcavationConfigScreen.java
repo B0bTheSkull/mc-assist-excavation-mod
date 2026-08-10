@@ -33,8 +33,9 @@ public class AssistExcavationConfigScreen extends Screen {
     private static final int TAB_FILTER = 5;
     private static final int TAB_AUTO = 6;
     private static final int TAB_REPAIR = 7;
+    private static final int TAB_STRIP = 8;
     private static final String[] TAB_KEYS =
-            {"mining", "tools", "safety", "display", "presets", "filter", "auto", "repair"};
+            {"mining", "tools", "safety", "display", "presets", "filter", "auto", "repair", "strip"};
 
     private final Screen parent;
 
@@ -76,6 +77,15 @@ public class AssistExcavationConfigScreen extends Screen {
     private int autoRepairHealthFloor;
     private int autoRepairNoTargetSeconds;
     private boolean autoRepairPreferNonMending;
+
+    // Strip-mine tab state.
+    private int stripCorridorLength;
+    private int stripBranchSpacing;
+    private int stripBranchLength;
+    private int stripTorchInterval;
+    private int stripHealthFloor;
+    private int stripMobRadius;
+    private boolean stripStopInventoryFull;
 
     // First visible whitelist row on the Filter tab (mouse-wheel scrolled).
     private int filterScroll = 0;
@@ -135,6 +145,13 @@ public class AssistExcavationConfigScreen extends Screen {
         this.autoRepairHealthFloor = Common.getAutoRepairHealthFloor();
         this.autoRepairNoTargetSeconds = Common.getAutoRepairNoTargetSeconds();
         this.autoRepairPreferNonMending = Common.isAutoRepairPreferNonMending();
+        this.stripCorridorLength = Common.getStripCorridorLength();
+        this.stripBranchSpacing = Common.getStripBranchSpacing();
+        this.stripBranchLength = Common.getStripBranchLength();
+        this.stripTorchInterval = Common.getStripTorchInterval();
+        this.stripHealthFloor = Common.getStripHealthFloor();
+        this.stripMobRadius = Common.getStripMobRadius();
+        this.stripStopInventoryFull = Common.isStripStopInventoryFull();
     }
 
     @Override
@@ -422,6 +439,41 @@ public class AssistExcavationConfigScreen extends Screen {
                         () -> autoRepairPreferNonMending = !autoRepairPreferNonMending));
                 y += pitch;
             }
+            case TAB_STRIP -> {
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_STRIP_LENGTH, Common.MAX_STRIP_LENGTH, stripCorridorLength,
+                        v -> stripCorridorLength = v, this::getStripLengthText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_STRIP_SPACING, Common.MAX_STRIP_SPACING, stripBranchSpacing,
+                        v -> stripBranchSpacing = v, this::getStripSpacingText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_STRIP_BRANCH, Common.MAX_STRIP_BRANCH, stripBranchLength,
+                        v -> stripBranchLength = v, this::getStripBranchText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_STRIP_TORCH, Common.MAX_STRIP_TORCH, stripTorchInterval,
+                        v -> stripTorchInterval = v, this::getStripTorchText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_STRIP_HEALTH, Common.MAX_STRIP_HEALTH, stripHealthFloor,
+                        v -> stripHealthFloor = v, this::getStripHealthText));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_STRIP_MOB_RADIUS, Common.MAX_STRIP_MOB_RADIUS, stripMobRadius,
+                        v -> stripMobRadius = v, this::getStripMobText));
+                y += pitch;
+
+                addRenderableWidget(toggle(x, y, colW, h, this::getStripInventoryText,
+                        () -> stripStopInventoryFull = !stripStopInventoryFull));
+                y += pitch;
+            }
             default -> { }
         }
 
@@ -533,6 +585,13 @@ public class AssistExcavationConfigScreen extends Screen {
         Common.setAutoRepairHealthFloor(autoRepairHealthFloor);
         Common.setAutoRepairNoTargetSeconds(autoRepairNoTargetSeconds);
         Common.setAutoRepairPreferNonMending(autoRepairPreferNonMending);
+        Common.setStripCorridorLength(stripCorridorLength);
+        Common.setStripBranchSpacing(stripBranchSpacing);
+        Common.setStripBranchLength(stripBranchLength);
+        Common.setStripTorchInterval(stripTorchInterval);
+        Common.setStripHealthFloor(stripHealthFloor);
+        Common.setStripMobRadius(stripMobRadius);
+        Common.setStripStopInventoryFull(stripStopInventoryFull);
         // Persist to disk so settings survive a restart.
         ConfigManager.save();
     }
@@ -644,6 +703,43 @@ public class AssistExcavationConfigScreen extends Screen {
 
     private MutableComponent getBlockFilterText() {
         return onOff("screen.assist-excavation.config.filter", blockFilterEnabled);
+    }
+
+    private MutableComponent getStripLengthText() {
+        return stripCorridorLength == 0
+                ? Component.translatable("screen.assist-excavation.config.strip.length_unlimited")
+                : Component.translatable("screen.assist-excavation.config.strip.length", stripCorridorLength);
+    }
+
+    private MutableComponent getStripSpacingText() {
+        return Component.translatable("screen.assist-excavation.config.strip.spacing", stripBranchSpacing);
+    }
+
+    private MutableComponent getStripBranchText() {
+        return stripBranchLength == 0
+                ? Component.translatable("screen.assist-excavation.config.strip.branch_off")
+                : Component.translatable("screen.assist-excavation.config.strip.branch", stripBranchLength);
+    }
+
+    private MutableComponent getStripTorchText() {
+        return stripTorchInterval == 0
+                ? Component.translatable("screen.assist-excavation.config.strip.torch_off")
+                : Component.translatable("screen.assist-excavation.config.strip.torch", stripTorchInterval);
+    }
+
+    private MutableComponent getStripHealthText() {
+        String hearts = String.format(java.util.Locale.ROOT, "%.1f", stripHealthFloor / 2.0);
+        return Component.translatable("screen.assist-excavation.config.strip.health", hearts);
+    }
+
+    private MutableComponent getStripMobText() {
+        return stripMobRadius == 0
+                ? Component.translatable("screen.assist-excavation.config.strip.mob_off")
+                : Component.translatable("screen.assist-excavation.config.strip.mob", stripMobRadius);
+    }
+
+    private MutableComponent getStripInventoryText() {
+        return onOff("screen.assist-excavation.config.strip.inventoryFull", stripStopInventoryFull);
     }
 
     private MutableComponent getRepairEnabledText() {

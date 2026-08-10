@@ -69,6 +69,13 @@ public final class ConfigManager {
         int autoRepairHealthFloor = 8;
         int autoRepairNoTargetSeconds = 10;
         boolean autoRepairPreferNonMending = true;
+        int stripCorridorLength = 0;
+        int stripBranchSpacing = 3;
+        int stripBranchLength = 12;
+        int stripTorchInterval = 8;
+        int stripHealthFloor = 10;
+        int stripMobRadius = 8;
+        boolean stripStopInventoryFull = true;
     }
 
     /** Read the file into {@link Common}. Writes defaults if the file is missing or unreadable. */
@@ -134,6 +141,13 @@ public final class ConfigManager {
         Common.setAutoRepairHealthFloor(d.autoRepairHealthFloor);
         Common.setAutoRepairNoTargetSeconds(d.autoRepairNoTargetSeconds);
         Common.setAutoRepairPreferNonMending(d.autoRepairPreferNonMending);
+        Common.setStripCorridorLength(d.stripCorridorLength);
+        Common.setStripBranchSpacing(d.stripBranchSpacing);
+        Common.setStripBranchLength(d.stripBranchLength);
+        Common.setStripTorchInterval(d.stripTorchInterval);
+        Common.setStripHealthFloor(d.stripHealthFloor);
+        Common.setStripMobRadius(d.stripMobRadius);
+        Common.setStripStopInventoryFull(d.stripStopInventoryFull);
     }
 
     // ---- Named presets (stored separately in assist-excavation-presets.json) ----
@@ -230,6 +244,13 @@ public final class ConfigManager {
         d.autoRepairHealthFloor = Common.getAutoRepairHealthFloor();
         d.autoRepairNoTargetSeconds = Common.getAutoRepairNoTargetSeconds();
         d.autoRepairPreferNonMending = Common.isAutoRepairPreferNonMending();
+        d.stripCorridorLength = Common.getStripCorridorLength();
+        d.stripBranchSpacing = Common.getStripBranchSpacing();
+        d.stripBranchLength = Common.getStripBranchLength();
+        d.stripTorchInterval = Common.getStripTorchInterval();
+        d.stripHealthFloor = Common.getStripHealthFloor();
+        d.stripMobRadius = Common.getStripMobRadius();
+        d.stripStopInventoryFull = Common.isStripStopInventoryFull();
         return d;
     }
 }

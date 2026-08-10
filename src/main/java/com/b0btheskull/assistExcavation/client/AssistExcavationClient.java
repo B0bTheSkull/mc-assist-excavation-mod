@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
+import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
 import com.b0btheskull.assistExcavation.client.bridge.BridgeHandler;
 import com.b0btheskull.assistExcavation.client.bridge.BridgeKeyBindings;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
@@ -34,6 +35,7 @@ public class AssistExcavationClient implements ClientModInitializer {
         // temporary slot switch/restore doesn't interfere with mining's tool-switch.
         ClientTickEvents.END_CLIENT_TICK.register(client -> AutoClearHandler.tick());
         ClientTickEvents.END_CLIENT_TICK.register(client -> AutoRepairHandler.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> StripMineHandler.tick());
         ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> BridgeHandler.handleBridge());
 

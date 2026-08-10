@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
+import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
 import com.b0btheskull.assistExcavation.client.excavation.ExcavationHandler;
 
@@ -31,7 +32,7 @@ public final class StatsHud implements HudElement {
     private static final int DUR_LOW = 0xFFFF5555;
     private static final int MARGIN = 4;
     private static final int LINE_HEIGHT = 10;
-    private static final int LINES = 7; // title, state, mode, tool, mined, auto-clear, auto-repair
+    private static final int LINES = 8; // + strip mine
 
     /** Vertical space (px) the stats block occupies from the top of the screen when visible, else 0. */
     public static int reservedHeight() {
@@ -122,6 +123,17 @@ public final class StatsHud implements HudElement {
         drawRight(extractor, font,
                 Component.translatable("hud.assist-excavation.stats.autorepair", repairVal),
                 right, y, repairArmed ? ENABLED_COLOR : DISABLED_COLOR);
+        y += LINE_HEIGHT;
+
+        // Strip mine: blocks of corridor and ribs cut this run.
+        boolean stripOn = StripMineHandler.isEngaged();
+        Component stripVal = stripOn
+                ? Component.translatable("hud.assist-excavation.stats.stripmine.on",
+                        StripMineHandler.travelled(), StripMineHandler.ribsCut())
+                : Component.translatable("options.off");
+        drawRight(extractor, font,
+                Component.translatable("hud.assist-excavation.stats.stripmine", stripVal),
+                right, y, stripOn ? ENABLED_COLOR : DISABLED_COLOR);
     }
 
     /** Draw a line right-aligned to {@code right} (its right edge lands on x = right). */
