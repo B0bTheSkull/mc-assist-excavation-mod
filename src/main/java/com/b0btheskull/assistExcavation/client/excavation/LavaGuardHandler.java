@@ -10,22 +10,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import com.b0btheskull.assistExcavation.client.Common;
 
 /**
- * Lava guard: while assist mining is active and {@link Common#isLavaGuard()} is on, find the
- * nearest lava SOURCE block within the configured scan radius (and within the server's interaction
- * range, so it's actually placeable) and cap it with a full block from the hotbar. This suspends
- * mining for the tick(s) it takes to seal nearby lava, then mining resumes automatically.
+ * Lava guard: while assist mining is active and {@link Common#isLavaGuard()} is on, cap the lava
+ * threatening the player with a full block from the hotbar. {@link LavaFlowTracer} chooses the
+ * position — flowing lava counts, not just sources, so a stream from an unreachable source is
+ * stopped at the furthest-upstream point still inside the server's interaction range. This
+ * suspends mining for the tick(s) it takes to seal, then mining resumes automatically.
  *
  * Placement reuses the auto-bridge's "silent rotation" approach: rotation packets are sent so the
  * server's look-direction check passes, but the camera doesn't actually turn. Lava blocks are
@@ -51,7 +49,8 @@ public class LavaGuardHandler {
         MultiPlayerGameMode gm = client.gameMode;
 
         double serverReach = player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
-        BlockPos lava = findNearestLavaSource(player, level, Common.getLavaGuardRadius(), serverReach);
+        BlockPos lava = LavaFlowTracer.findPlugTarget(player, level,
+                Common.getLavaGuardRadius(), serverReach);
         if (lava == null) {
             return false;
         }
@@ -107,7 +106,7 @@ public class LavaGuardHandler {
         // 3) Place into the lava, and remember the cap so the excavator never mines it back open.
         gm.useItemOn(player, InteractionHand.MAIN_HAND, hit);
         player.swing(InteractionHand.MAIN_HAND);
-        PlacedBlockRegistry.record(lava);
+        PlacedBlockRegistry.recordPermanent(lava);
         // 4) Restore the held slot.
         if (blockSlot != prevSlot) {
             inv.setSelectedSlot(prevSlot);
@@ -118,48 +117,6 @@ public class LavaGuardHandler {
             player.connection.send(new ServerboundMovePlayerPacket.Rot(realYaw, realPitch, onGround, horizCol));
         }
         return true;
-    }
-
-    /**
-     * Find the nearest lava SOURCE block within {@code radius} (Euclidean, from the eye) that is
-     * also within {@code serverReach} so it can actually be placed on. Returns null if none.
-     */
-    private static BlockPos findNearestLavaSource(LocalPlayer player, ClientLevel level,
-                                                  int radius, double serverReach) {
-        Vec3 eye = player.getEyePosition();
-        BlockPos origin = player.blockPosition();
-        double radiusSq = (double) radius * radius;
-        double reachSq = serverReach * serverReach;
-
-        BlockPos best = null;
-        double bestDistSq = Double.MAX_VALUE;
-
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
-
-                    double cx = cursor.getX() + 0.5 - eye.x;
-                    double cy = cursor.getY() + 0.5 - eye.y;
-                    double cz = cursor.getZ() + 0.5 - eye.z;
-                    double distSq = cx * cx + cy * cy + cz * cz;
-                    if (distSq > radiusSq || distSq > reachSq || distSq >= bestDistSq) {
-                        continue;
-                    }
-
-                    BlockState state = level.getBlockState(cursor);
-                    FluidState fluid = state.getFluidState();
-                    if (!fluid.isSource() || !fluid.is(FluidTags.LAVA)) {
-                        continue;
-                    }
-
-                    best = cursor.immutable();
-                    bestDistSq = distSq;
-                }
-            }
-        }
-        return best;
     }
 
     // Whether the player's real look direction is within a small tolerance of the placement angle.

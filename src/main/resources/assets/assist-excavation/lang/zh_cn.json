@@ -87,5 +87,8 @@
   "message.assist-excavation.autorepair.stopped.no_targets": "§e自动修复已停止：没有蠹虫",
   "hud.assist-excavation.stats.autorepair": "自动修复：%s",
   "hud.assist-excavation.stats.autorepair.on": "修复中（%d）",
-  "hud.assist-excavation.stats.autorepair.armed": "待命"
+  "hud.assist-excavation.stats.autorepair.armed": "待命",
+  "screen.assist-excavation.config.filter.search_hint": "搜索白名单…",
+  "screen.assist-excavation.config.filter.clear": "全部清除",
+  "screen.assist-excavation.config.filter.clear_confirm": "§c确认？"
 }

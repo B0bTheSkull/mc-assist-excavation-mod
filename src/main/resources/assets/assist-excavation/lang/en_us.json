@@ -97,5 +97,8 @@
   "message.assist-excavation.autorepair.stopped.no_targets": "§eAuto-Repair stopped: no silverfish",
   "hud.assist-excavation.stats.autorepair": "Auto-Repair: %s",
   "hud.assist-excavation.stats.autorepair.on": "Repairing (%d)",
-  "hud.assist-excavation.stats.autorepair.armed": "Armed"
+  "hud.assist-excavation.stats.autorepair.armed": "Armed",
+  "screen.assist-excavation.config.filter.search_hint": "Search whitelist…",
+  "screen.assist-excavation.config.filter.clear": "Clear all",
+  "screen.assist-excavation.config.filter.clear_confirm": "§cConfirm?"
 }

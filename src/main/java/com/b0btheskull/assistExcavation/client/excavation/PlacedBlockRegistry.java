@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
@@ -24,6 +25,13 @@ import java.util.Set;
 @Environment(EnvType.CLIENT)
 public final class PlacedBlockRegistry {
     private static final Set<BlockPos> placed = new HashSet<>();
+    /**
+     * Positions that must stay protected even after leaving reach — lava plugs. Walking away from
+     * a plug and back would otherwise let the miner break it and re-open the stream overhead.
+     * Insertion-ordered and size-capped so it can't grow without bound over a long session.
+     */
+    private static final Set<BlockPos> permanent = new LinkedHashSet<>();
+    private static final int MAX_PERMANENT = 512;
     private static ClientLevel lastLevel = null;
 
     private PlacedBlockRegistry() {
@@ -34,15 +42,31 @@ public final class PlacedBlockRegistry {
         placed.add(pos.immutable());
     }
 
+    /**
+     * Record a position that must stay protected for the rest of the session (a lava plug).
+     * Unlike {@link #record}, this survives {@link #prune}.
+     */
+    public static void recordPermanent(BlockPos pos) {
+        BlockPos key = pos.immutable();
+        permanent.remove(key); // re-inserting refreshes its position in the eviction order
+        permanent.add(key);
+        if (permanent.size() > MAX_PERMANENT) {
+            Iterator<BlockPos> it = permanent.iterator();
+            it.next();
+            it.remove(); // evict the oldest plug; by now it is far behind the player
+        }
+    }
+
     /** Whether {@code pos} was placed by the mod and so must never be mined. */
     public static boolean isProtected(BlockPos pos) {
-        return placed.contains(pos);
+        return placed.contains(pos) || permanent.contains(pos);
     }
 
     /** Clear everything if the player has changed worlds since the last call. */
     public static void onLevelMaybeChanged(ClientLevel level) {
         if (level != lastLevel) {
             placed.clear();
+            permanent.clear();
             lastLevel = level;
         }
     }

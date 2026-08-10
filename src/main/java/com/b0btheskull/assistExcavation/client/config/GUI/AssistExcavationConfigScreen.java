@@ -80,6 +80,12 @@ public class AssistExcavationConfigScreen extends Screen {
     // First visible whitelist row on the Filter tab (mouse-wheel scrolled).
     private int filterScroll = 0;
     private static final int MAX_FILTER_ROWS = 5;
+    // Search box over the whitelist, and its live text. Rows are drawn from the matching subset,
+    // so scrolling only ever has to cover what you actually searched for.
+    private EditBox filterSearchBox;
+    private String filterSearch = "";
+    // Clear-all is a two-click action: the first click arms it, the second empties the list.
+    private boolean clearAllArmed = false;
 
     // Y of the info line, computed in init() per tab.
     private int infoY;
@@ -160,6 +166,7 @@ public class AssistExcavationConfigScreen extends Screen {
                     Component.translatable("screen.assist-excavation.config.tab." + TAB_KEYS[i]),
                     btn -> {
                         category = idx;
+                        clearAllArmed = false; // leaving the tab disarms a half-pressed Clear all
                         rebuildWidgets();
                     }).bounds(catX, catY, catW, h).build();
             tab.active = (i != category); // the active tab is greyed-out (can't click itself)
@@ -274,20 +281,50 @@ public class AssistExcavationConfigScreen extends Screen {
                         () -> blockFilterEnabled = !blockFilterEnabled));
                 y += pitch;
 
+                // Add + Clear all share a row, so the search box costs no extra height.
+                int halfW = (colW - gap) / 2;
                 addRenderableWidget(Button.builder(
                         Component.translatable("screen.assist-excavation.config.filter.add"),
                         btn -> this.minecraft.setScreenAndShow(
                                 new BlockPickerScreen(this, blockWhitelist::add)))
-                        .bounds(x, y, colW, h).build());
+                        .bounds(x, y, halfW, h).build());
+                Button clearAll = Button.builder(getFilterClearText(), btn -> {
+                    if (clearAllArmed) {
+                        blockWhitelist.clear();
+                        clearAllArmed = false;
+                        filterScroll = 0;
+                    } else {
+                        clearAllArmed = true;
+                    }
+                    rebuildWidgets();
+                }).bounds(x + colW - halfW, y, halfW, h).build();
+                clearAll.active = !blockWhitelist.isEmpty();
+                addRenderableWidget(clearAll);
                 y += pitch;
 
-                // One row per whitelisted block; clicking a row removes it.
-                if (filterScroll > Math.max(0, blockWhitelist.size() - MAX_FILTER_ROWS)) {
-                    filterScroll = Math.max(0, blockWhitelist.size() - MAX_FILTER_ROWS);
+                filterSearchBox = new EditBox(this.font, x, y, colW, h,
+                        Component.translatable("screen.assist-excavation.config.filter.search_hint"));
+                filterSearchBox.setHint(
+                        Component.translatable("screen.assist-excavation.config.filter.search_hint"));
+                filterSearchBox.setValue(filterSearch);
+                filterSearchBox.setResponder(text -> {
+                    if (!text.equals(filterSearch)) {
+                        filterSearch = text;
+                        filterScroll = 0; // a narrower list must never start mid-scroll
+                        rebuildWidgets();
+                    }
+                });
+                addRenderableWidget(filterSearchBox);
+                y += pitch;
+
+                // One row per matching whitelisted block; clicking a row removes it.
+                List<String> matches = matchingWhitelist();
+                if (filterScroll > Math.max(0, matches.size() - MAX_FILTER_ROWS)) {
+                    filterScroll = Math.max(0, matches.size() - MAX_FILTER_ROWS);
                 }
                 int idx = 0;
                 int shown = 0;
-                for (String id : new ArrayList<>(blockWhitelist)) {
+                for (String id : matches) {
                     if (idx++ < filterScroll) continue;
                     if (shown >= MAX_FILTER_ROWS) break;
                     final String entry = id;
@@ -527,6 +564,8 @@ public class AssistExcavationConfigScreen extends Screen {
         autoClearQuantity = 0;
         autoClearExplore = false;
         filterScroll = 0;
+        filterSearch = "";
+        clearAllArmed = false;
         // Rebuild so sliders/toggles on the current tab reflect the reset values.
         rebuildWidgets();
     }
@@ -658,19 +697,51 @@ public class AssistExcavationConfigScreen extends Screen {
         return onOff("screen.assist-excavation.config.autoclear.explore", autoClearExplore);
     }
 
-    /** Row label: "✕ &lt;block display name&gt;", falling back to the raw id if unresolvable. */
-    private Component getFilterRowText(String id) {
+    /**
+     * Whitelist entries matching the search box, in list order. Matches case-insensitively against
+     * both the raw block id and its localised display name, so "gold" and "deepslate" both work.
+     */
+    private List<String> matchingWhitelist() {
+        List<String> all = new ArrayList<>(blockWhitelist);
+        String needle = filterSearch.trim().toLowerCase(java.util.Locale.ROOT);
+        if (needle.isEmpty()) {
+            return all;
+        }
+        List<String> out = new ArrayList<>();
+        for (String id : all) {
+            if (id.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                    || blockDisplayName(id).getString().toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    /** Localised block name for an id, falling back to the raw id when it can't be resolved. */
+    private Component blockDisplayName(String id) {
         Identifier ident = Identifier.tryParse(id);
         Block block = ident != null
                 ? BuiltInRegistries.BLOCK.getOptional(ident).orElse(null) : null;
-        Component name = block != null ? block.getName() : Component.literal(id);
-        return Component.translatable("screen.assist-excavation.config.filter.entry", name);
+        return block != null ? block.getName() : Component.literal(id);
+    }
+
+    /** Clear-all label: swaps to a confirm prompt once the button is armed. */
+    private MutableComponent getFilterClearText() {
+        return Component.translatable(clearAllArmed
+                ? "screen.assist-excavation.config.filter.clear_confirm"
+                : "screen.assist-excavation.config.filter.clear");
+    }
+
+    /** Row label: "✕ &lt;block display name&gt;", falling back to the raw id if unresolvable. */
+    private Component getFilterRowText(String id) {
+        return Component.translatable("screen.assist-excavation.config.filter.entry",
+                blockDisplayName(id));
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (category == TAB_FILTER && blockWhitelist.size() > MAX_FILTER_ROWS) {
-            int maxScroll = blockWhitelist.size() - MAX_FILTER_ROWS;
+        if (category == TAB_FILTER && matchingWhitelist().size() > MAX_FILTER_ROWS) {
+            int maxScroll = matchingWhitelist().size() - MAX_FILTER_ROWS;
             int next = Math.max(0, Math.min(maxScroll, filterScroll - (int) Math.signum(scrollY)));
             if (next != filterScroll) {
                 filterScroll = next;
