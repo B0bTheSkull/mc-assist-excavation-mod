@@ -60,17 +60,17 @@ public final class BreachSealer {
             return false; // nothing to wall it with; RunGuards will end the run if it matters
         }
 
-        // Place against the corridor-side face, so the block lands in the breach position.
-        Direction face = faceTowardCorridor(player, breach);
-        BlockPos against = breach.relative(face);
-        if (level.getBlockState(against).isAir()) {
-            return false; // nothing solid to click against from here
+        // Placing needs an existing block to click against, and the new block lands on the clicked
+        // face. Any solid neighbour of the breach will do — notably NOT the corridor side, which is
+        // the air the player is standing in.
+        Direction toBreach = findSolidAnchor(level, breach);
+        if (toBreach == null) {
+            return false; // breach is surrounded by air; nothing to build off yet
         }
+        BlockPos against = breach.relative(toBreach.getOpposite());
         Vec3 hitVec = Vec3.atCenterOf(against)
-                .add(face.getOpposite().getStepX() * 0.5,
-                        face.getOpposite().getStepY() * 0.5,
-                        face.getOpposite().getStepZ() * 0.5);
-        BlockHitResult hit = new BlockHitResult(hitVec, face.getOpposite(), against, false);
+                .add(toBreach.getStepX() * 0.5, toBreach.getStepY() * 0.5, toBreach.getStepZ() * 0.5);
+        BlockHitResult hit = new BlockHitResult(hitVec, toBreach, against, false);
 
         Inventory inv = player.getInventory();
         int prevSlot = inv.getSelectedSlot();
@@ -150,11 +150,19 @@ public final class BreachSealer {
         return state.isAir() || state.getCollisionShape(level, pos).isEmpty();
     }
 
-    /** The face of the breach that points back at the player, to click against. */
-    private static Direction faceTowardCorridor(LocalPlayer player, BlockPos breach) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 center = Vec3.atCenterOf(breach);
-        Vec3 toPlayer = eye.subtract(center);
-        return Direction.getApproximateNearest(toPlayer.x, toPlayer.y, toPlayer.z);
+    /**
+     * A direction pointing <em>into</em> the breach from a solid neighbour, or null if the breach
+     * has no solid neighbour to build off. That neighbour is what gets clicked; the new block lands
+     * on its face, filling the breach.
+     */
+    private static Direction findSolidAnchor(ClientLevel level, BlockPos breach) {
+        for (Direction dir : Direction.values()) {
+            BlockPos neighbour = breach.relative(dir);
+            if (!isOpen(level, neighbour)) {
+                // Clicking `neighbour` on the face pointing back at the breach places into it.
+                return dir.getOpposite();
+            }
+        }
+        return null;
     }
 }

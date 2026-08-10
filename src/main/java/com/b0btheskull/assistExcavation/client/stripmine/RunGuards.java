@@ -57,11 +57,15 @@ public final class RunGuards {
         return true;
     }
 
-    /** Torches anywhere in the main inventory. */
+    /**
+     * Torches in the hotbar. Counted over the hotbar only, deliberately: {@link TorchPlacer} can
+     * only place from a hotbar slot, so counting the whole inventory would report torches available
+     * while the run quietly stopped lighting itself.
+     */
     public static int countTorches(LocalPlayer player) {
         Inventory inv = player.getInventory();
         int total = 0;
-        for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+        for (int i = 0; i < Inventory.SELECTION_SIZE; i++) {
             ItemStack stack = inv.getItem(i);
             if (stack.is(Items.TORCH)) {
                 total += stack.getCount();
