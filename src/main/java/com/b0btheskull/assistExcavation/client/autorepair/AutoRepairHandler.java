@@ -161,7 +161,10 @@ public final class AutoRepairHandler {
         }
         noTargetTicks = 0;
 
-        if (MeleeTargeter.aimAt(player, target) && MeleeTargeter.swingReady(player)) {
+        // Belt and braces: weapon selection already avoids swords, but a hotbar holding nothing
+        // else falls back to one — and then a sweep would kill the farm's producer mobs.
+        if (MeleeTargeter.aimAt(player, target) && MeleeTargeter.swingReady(player)
+                && !MeleeTargeter.sweepWouldHit(player, target, e -> !(e instanceof Silverfish))) {
             MeleeTargeter.attack(player, target);
         }
     }

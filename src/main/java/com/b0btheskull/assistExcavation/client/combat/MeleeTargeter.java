@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -81,6 +82,31 @@ public final class MeleeTargeter {
     /** True when the attack-strength meter is fully charged (a full-damage hit). */
     public static boolean swingReady(LocalPlayer player) {
         return player.getAttackStrengthScale(0.0f) >= 1.0f;
+    }
+
+    /**
+     * Whether swinging right now would sweep into something the caller wants to protect.
+     *
+     * <p>A fully charged sword swing while standing still triggers vanilla's sweeping attack, which
+     * damages everything in a flat box around the target. Only swords sweep, so a pickaxe or axe in
+     * hand can never cause this and the check short-circuits.
+     *
+     * @param protectedFilter entities that must not be caught in the sweep
+     */
+    public static boolean sweepWouldHit(LocalPlayer player, LivingEntity target,
+                                        Predicate<LivingEntity> protectedFilter) {
+        if (!player.getMainHandItem().is(ItemTags.SWORDS) || client.level == null) {
+            return false;
+        }
+        // Vanilla's sweep volume: the target's box widened horizontally, barely extended vertically.
+        for (LivingEntity nearby : client.level.getEntitiesOfClass(LivingEntity.class,
+                target.getBoundingBox().inflate(1.0, 0.25, 1.0),
+                e -> e.isAlive() && e != player && e != target && protectedFilter.test(e))) {
+            if (nearby != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Land one attack on the target. */

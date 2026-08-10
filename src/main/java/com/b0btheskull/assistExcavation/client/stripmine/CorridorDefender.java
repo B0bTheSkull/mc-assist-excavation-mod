@@ -14,6 +14,10 @@ import com.b0btheskull.assistExcavation.client.combat.MeleeTargeter;
  * Fights off the ordinary mob traffic an unattended corridor attracts, so a single wandering zombie
  * doesn't end an eight-hour run twenty minutes in.
  *
+ * <p>The corridor's held item is usually a pickaxe, which cannot sweep — but the miner's tool
+ * switch will pick a sword for the odd block where one is fastest, so the swing is skipped when a
+ * sweep would catch a passive mob. Underground that is rare; near your own animals it is not.
+ *
  * <p>Creepers are deliberately excluded. Meleeing one in a 1×2 corridor is the most reliable way to
  * lose both the run and the inventory, and it blows the tunnel open into whatever is behind it, so
  * a creeper in range ends the run instead of starting a fight.
@@ -52,9 +56,11 @@ public final class CorridorDefender {
         if (target == null) {
             return Result.CLEAR;
         }
-        if (MeleeTargeter.aimAt(player, target) && MeleeTargeter.swingReady(player)) {
+        if (MeleeTargeter.aimAt(player, target) && MeleeTargeter.swingReady(player)
+                && !MeleeTargeter.sweepWouldHit(player, target, e -> !(e instanceof Enemy))) {
             MeleeTargeter.attack(player, target);
         }
+        // Hold position either way: still fighting, even on a tick where the swing was skipped.
         return Result.FIGHTING;
     }
 
