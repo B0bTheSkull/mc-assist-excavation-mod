@@ -34,8 +34,9 @@ public class AssistExcavationConfigScreen extends Screen {
     private static final int TAB_AUTO = 6;
     private static final int TAB_REPAIR = 7;
     private static final int TAB_STRIP = 8;
+    private static final int TAB_SURVIVE = 9;
     private static final String[] TAB_KEYS =
-            {"mining", "tools", "safety", "display", "presets", "filter", "auto", "repair", "strip"};
+            {"mining", "tools", "safety", "display", "presets", "filter", "auto", "repair", "strip", "survive"};
 
     private final Screen parent;
 
@@ -69,6 +70,13 @@ public class AssistExcavationConfigScreen extends Screen {
     private int autoClearQuantity;
     private boolean autoClearExplore;
     private EditBox autoClearQuantityBox;
+    private boolean regionClearCleanup;
+
+    // Survive tab state.
+    private boolean autoEat;
+    private int autoEatHunger;
+    private boolean runDefense;
+    private int runDefenseRadius;
 
     // Auto-Repair tab state.
     private boolean autoRepairEnabled;
@@ -140,6 +148,11 @@ public class AssistExcavationConfigScreen extends Screen {
         this.autoClearStopNoTargets = Common.isAutoClearStopNoTargets();
         this.autoClearQuantity = Common.getAutoClearQuantity();
         this.autoClearExplore = Common.isAutoClearExplore();
+        this.regionClearCleanup = Common.isRegionClearCleanup();
+        this.autoEat = Common.isAutoEat();
+        this.autoEatHunger = Common.getAutoEatHunger();
+        this.runDefense = Common.isRunDefense();
+        this.runDefenseRadius = Common.getRunDefenseRadius();
         this.autoRepairEnabled = Common.isAutoRepairEnabled();
         this.autoRepairThresholdPct = Common.getAutoRepairThresholdPct();
         this.autoRepairTargetPct = Common.getAutoRepairTargetPct();
@@ -410,6 +423,12 @@ public class AssistExcavationConfigScreen extends Screen {
                 autoClearQuantityBox.setEditable(hasBaritone);
                 addRenderableWidget(autoClearQuantityBox);
                 y += pitch;
+
+                Button cleanup = toggle(x, y, colW, h, this::getRegionCleanupText,
+                        () -> regionClearCleanup = !regionClearCleanup);
+                cleanup.active = hasBaritone;
+                addRenderableWidget(cleanup);
+                y += pitch;
             }
             case TAB_REPAIR -> {
                 addRenderableWidget(toggle(x, y, colW, h, this::getRepairEnabledText,
@@ -478,6 +497,25 @@ public class AssistExcavationConfigScreen extends Screen {
 
                 addRenderableWidget(toggle(x, y, colW, h, this::getStripInventoryText,
                         () -> stripStopInventoryFull = !stripStopInventoryFull));
+                y += pitch;
+            }
+            case TAB_SURVIVE -> {
+                addRenderableWidget(toggle(x, y, colW, h, this::getAutoEatText,
+                        () -> autoEat = !autoEat));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_AUTOEAT_HUNGER, Common.MAX_AUTOEAT_HUNGER, autoEatHunger,
+                        v -> autoEatHunger = v, this::getAutoEatHungerText));
+                y += pitch;
+
+                addRenderableWidget(toggle(x, y, colW, h, this::getRunDefenseText,
+                        () -> runDefense = !runDefense));
+                y += pitch;
+
+                addRenderableWidget(new RepairSlider(x, y, colW, h,
+                        Common.MIN_DEFENSE_RADIUS, Common.MAX_DEFENSE_RADIUS, runDefenseRadius,
+                        v -> runDefenseRadius = v, this::getRunDefenseRadiusText));
                 y += pitch;
             }
             default -> { }
@@ -585,6 +623,11 @@ public class AssistExcavationConfigScreen extends Screen {
         Common.setAutoClearStopNoTargets(autoClearStopNoTargets);
         Common.setAutoClearQuantity(autoClearQuantity);
         Common.setAutoClearExplore(autoClearExplore);
+        Common.setRegionClearCleanup(regionClearCleanup);
+        Common.setAutoEat(autoEat);
+        Common.setAutoEatHunger(autoEatHunger);
+        Common.setRunDefense(runDefense);
+        Common.setRunDefenseRadius(runDefenseRadius);
         Common.setAutoRepairEnabled(autoRepairEnabled);
         Common.setAutoRepairThresholdPct(autoRepairThresholdPct);
         Common.setAutoRepairTargetPct(autoRepairTargetPct);
@@ -629,6 +672,11 @@ public class AssistExcavationConfigScreen extends Screen {
         autoClearStopNoTargets = true;
         autoClearQuantity = 0;
         autoClearExplore = false;
+        regionClearCleanup = true;
+        autoEat = true;
+        autoEatHunger = 14;
+        runDefense = true;
+        runDefenseRadius = 6;
         filterScroll = 0;
         filterSearch = "";
         clearAllArmed = false;
@@ -802,6 +850,26 @@ public class AssistExcavationConfigScreen extends Screen {
 
     private MutableComponent getAutoExploreText() {
         return onOff("screen.assist-excavation.config.autoclear.explore", autoClearExplore);
+    }
+
+    private MutableComponent getRegionCleanupText() {
+        return onOff("screen.assist-excavation.config.regionclear.cleanup", regionClearCleanup);
+    }
+
+    private MutableComponent getAutoEatText() {
+        return onOff("screen.assist-excavation.config.survive.autoEat", autoEat);
+    }
+
+    private MutableComponent getAutoEatHungerText() {
+        return Component.translatable("screen.assist-excavation.config.survive.eatHunger", autoEatHunger);
+    }
+
+    private MutableComponent getRunDefenseText() {
+        return onOff("screen.assist-excavation.config.survive.defense", runDefense);
+    }
+
+    private MutableComponent getRunDefenseRadiusText() {
+        return Component.translatable("screen.assist-excavation.config.survive.defenseRadius", runDefenseRadius);
     }
 
     /**

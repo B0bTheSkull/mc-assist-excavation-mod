@@ -15,6 +15,8 @@ import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autoclear.BaritoneBridge;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
+import com.b0btheskull.assistExcavation.client.regionclear.RegionClearHandler;
+import com.b0btheskull.assistExcavation.client.sustain.RunSustain;
 
 /**
  * Strip-mining controller: cuts a main corridor with ribs off it at a fixed spacing, torching as it
@@ -94,6 +96,10 @@ public final class StripMineHandler {
             overlay("message.assist-excavation.stripmine.busy");
             return;
         }
+        if (RegionClearHandler.isEngaged()) {
+            overlay("message.assist-excavation.busy.regionclear");
+            return;
+        }
 
         Direction heading = player.getDirection(); // snapped to a cardinal at engage time
         pattern = new MinePattern(player.blockPosition(), heading,
@@ -146,6 +152,12 @@ public final class StripMineHandler {
         // Auto-Repair owns both hands while it runs. Stand still and let it finish rather than
         // walking off mid-session; forward progress resumes by itself afterwards.
         if (AutoRepairHandler.isEngaged()) {
+            MovementDriver.release();
+            return;
+        }
+
+        // Eating (RunSustain): stand still until the meal is done, then carry on.
+        if (RunSustain.isBusy()) {
             MovementDriver.release();
             return;
         }

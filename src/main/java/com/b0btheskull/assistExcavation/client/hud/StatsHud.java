@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
+import com.b0btheskull.assistExcavation.client.regionclear.RegionClearHandler;
 import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
 import com.b0btheskull.assistExcavation.client.excavation.ExcavationHandler;
@@ -32,7 +33,7 @@ public final class StatsHud implements HudElement {
     private static final int DUR_LOW = 0xFFFF5555;
     private static final int MARGIN = 4;
     private static final int LINE_HEIGHT = 10;
-    private static final int LINES = 8; // + strip mine
+    private static final int LINES = 9; // + region clear
 
     /** Vertical space (px) the stats block occupies from the top of the screen when visible, else 0. */
     public static int reservedHeight() {
@@ -134,6 +135,24 @@ public final class StatsHud implements HudElement {
         drawRight(extractor, font,
                 Component.translatable("hud.assist-excavation.stats.stripmine", stripVal),
                 right, y, stripOn ? ENABLED_COLOR : DISABLED_COLOR);
+        y += LINE_HEIGHT;
+
+        // Region Clear: which phase is running, and how many targets are left nearby.
+        boolean regionOn = RegionClearHandler.isEngaged();
+        Component regionVal;
+        if (!regionOn) {
+            regionVal = Component.translatable("options.off");
+        } else if (RegionClearHandler.isCleaningUp()) {
+            regionVal = Component.translatable("hud.assist-excavation.stats.regionclear.cleanup");
+        } else if (RegionClearHandler.isTravelling()) {
+            regionVal = Component.translatable("hud.assist-excavation.stats.regionclear.travelling");
+        } else {
+            regionVal = Component.translatable("hud.assist-excavation.stats.regionclear.clearing",
+                    RegionClearHandler.remaining());
+        }
+        drawRight(extractor, font,
+                Component.translatable("hud.assist-excavation.stats.regionclear", regionVal),
+                right, y, regionOn ? ENABLED_COLOR : DISABLED_COLOR);
     }
 
     /** Draw a line right-aligned to {@code right} (its right edge lands on x = right). */

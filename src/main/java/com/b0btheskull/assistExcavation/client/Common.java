@@ -39,6 +39,10 @@ public class Common {
     public static final int MAX_STRIP_HEALTH = 19;
     public static final int MIN_STRIP_MOB_RADIUS = 0;       // 0 = don't stop for mobs
     public static final int MAX_STRIP_MOB_RADIUS = 16;
+    public static final int MIN_AUTOEAT_HUNGER = 1;         // eat at/below this food level (0-20)
+    public static final int MAX_AUTOEAT_HUNGER = 19;
+    public static final int MIN_DEFENSE_RADIUS = 2;         // hostile distance that pauses a Baritone run
+    public static final int MAX_DEFENSE_RADIUS = 16;
 
     private static Integer delayTicks = 0;            // default delay between blocks
     private static Integer reach = 1;                 // default reach
@@ -103,6 +107,15 @@ public class Common {
     private static Integer stripHealthFloor = 10;
     private static Integer stripMobRadius = 8;           // 0 = don't stop for mobs
     private static boolean stripStopInventoryFull = true;
+
+    // Region Clear. Guards are shared with Auto-Clear; engaged state lives in RegionClearHandler.
+    private static boolean regionClearCleanup = true;    // remove Baritone's scaffolding afterwards
+
+    // Survive tab: eating and defence during automation (see RunSustain).
+    private static boolean autoEat = true;
+    private static Integer autoEatHunger = 14;
+    private static boolean runDefense = true;
+    private static Integer runDefenseRadius = 6;
 
     // delayTicks getter/setter
     public static Integer getDelayTicks() {
@@ -514,5 +527,54 @@ public class Common {
 
     public static void setStripStopInventoryFull(boolean v) {
         Common.stripStopInventoryFull = v;
+    }
+
+    // regionClearCleanup getter/setter
+    public static boolean isRegionClearCleanup() {
+        return regionClearCleanup;
+    }
+
+    public static void setRegionClearCleanup(boolean v) {
+        Common.regionClearCleanup = v;
+    }
+
+    // autoEat getter/setter
+    public static boolean isAutoEat() {
+        return autoEat;
+    }
+
+    public static void setAutoEat(boolean v) {
+        Common.autoEat = v;
+    }
+
+    // autoEatHunger getter/setter
+    public static Integer getAutoEatHunger() {
+        return autoEatHunger;
+    }
+
+    public static void setAutoEatHunger(Integer v) {
+        if (v != null) {
+            Common.autoEatHunger = Math.max(MIN_AUTOEAT_HUNGER, Math.min(MAX_AUTOEAT_HUNGER, v));
+        }
+    }
+
+    // runDefense getter/setter
+    public static boolean isRunDefense() {
+        return runDefense;
+    }
+
+    public static void setRunDefense(boolean v) {
+        Common.runDefense = v;
+    }
+
+    // runDefenseRadius getter/setter
+    public static Integer getRunDefenseRadius() {
+        return runDefenseRadius;
+    }
+
+    public static void setRunDefenseRadius(Integer v) {
+        if (v != null) {
+            Common.runDefenseRadius = Math.max(MIN_DEFENSE_RADIUS, Math.min(MAX_DEFENSE_RADIUS, v));
+        }
     }
 }

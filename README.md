@@ -61,8 +61,45 @@ Other features (all toggleable unless noted):
   around and clears every one of those blocks it can reach (digging, bridging, routing
   through terrain) at unlimited range. Self-stops on low health / taking damage, a full
   inventory, a quantity target, or when no targets remain. Configured in the **Auto** tab;
-  needs a Baritone 26.2 build installed (the toggle is greyed with a hint otherwise).
+  needs a Baritone 26.2 build installed (the toggle is greyed with a hint otherwise) — tested
+  against [dysnasia/baritone-26.2](https://github.com/dysnasia/baritone-26.2), whose jar ships
+  with method names minified; the bridge resolves Baritone's API by signature, so obfuscated
+  and readable builds both work.
   Baritone-driven mining is blatant automation — singleplayer / your-own-server only.
+- **Region Clear (bounded, with scaffold cleanup)** — mark two corners with the *Mark Region
+  Corner 1/2* keybinds (they set Baritone's own `#sel` box at the block you're looking at, or
+  your feet), then start Region Clear: every Filter-tab block inside the box is cleared by
+  Baritone's builder, which pillars, bridges and breaks through leaves to reach high logs and
+  awkward spots. When the targets are gone, a second pass removes the scaffolding it built —
+  only blocks that were air before the run, are one of Baritone's scaffold items, and that you
+  stood on, so pre-existing blocks and other players' builds are left alone (*Region Clear
+  Removes Scaffolding* in the Auto tab). Keep dirt/cobblestone/stone/netherrack (Baritone's
+  `acceptableThrowawayItems`) in your hotbar — it's pulled down from your inventory when block
+  restock is on. The newest box is used, and it can be any size: it's worked a chunk at a time
+  (scanned on a background thread), walking to parts that aren't loaded yet, and a spot Baritone
+  can't reach is skipped instead of ending the run. Uses Auto-Clear's stop conditions. Won't
+  start with `buildSchematicMirror`/`buildSchematicRotation` set.
+  Same Baritone requirement and same singleplayer / your-own-server caveat as Auto-Clear.
+- **Auto-Eat and run defence** (Survive tab) — while any automation is running (Region Clear,
+  Auto-Clear, strip mine, or the assist miner), hunger at or below a threshold (default 14/20)
+  eats the most filling *safe* food — never rotten flesh, spider eyes, pufferfish, chorus fruit,
+  suspicious stew or golden apples — pulling it into an empty hotbar slot if needed, then puts
+  your held slot back. During Region Clear and Auto-Clear, a hostile within the defence radius
+  (default 6) that you can see pauses Baritone; you switch to your best hotbar weapon, fight it
+  off on full-charge swings (no sword sweeps into animals or players), and Baritone resumes. Mobs
+  that never come into reach (a skeleton on a ledge) are ignored after a few seconds rather than
+  chased; wardens, creakings and unprovoked neutral mobs are left alone. With defence on, taking
+  a hit no longer ends a run — the health floor still does.
+- **Auto-Repair (Mending)** — arm it with its keybind and it watches your Mending tools
+  while you mine. When one drops below a durability threshold it suspends the miner, parks
+  whatever was in your offhand, feeds the worn tool into the offhand, picks the best hotbar
+  weapon, and swings at the silverfish farm you're standing at until every damaged Mending
+  tool is topped off — then puts your offhand item and selected slot back exactly as they
+  were. Self-stops on low health or when no silverfish show up. *Prefer non-Mending weapon*
+  (default on) keeps a Mending sword from eating half your XP orbs. Configured in the
+  **Repair** tab. There is no pathing: it assumes you're already at the farm.
+  Automated combat swings are the kind of thing anti-macro rules cover — singleplayer /
+  your-own-server only.
 - **Mining preview overlay** — draws a green outline around every block the active
   mode would break, so you can see the target region before it goes.
 - **Server-safe mode** — one switch that disables the detectable techniques: it caps
@@ -84,6 +121,8 @@ Settings persist across restarts (saved to `config/assist-excavation.json`).
 | Toggle auto-bridge| `K`       |
 | Toggle Lava Guard | unbound   |
 | Toggle Auto-Clear | unbound (needs Baritone) |
+| Mark Region Corner 1 / 2 | unbound (needs Baritone) |
+| Start/Stop Region Clear | unbound (needs Baritone) |
 | Open config       | unbound (use Mod Menu, or bind it in Controls) |
 
 Defaults were chosen to avoid conflicts with a heavily-bound setup; rebind freely in

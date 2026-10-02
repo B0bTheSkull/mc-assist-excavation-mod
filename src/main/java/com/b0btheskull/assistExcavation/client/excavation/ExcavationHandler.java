@@ -28,6 +28,8 @@ import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
 import com.b0btheskull.assistExcavation.client.config.HotKey.AssistExcavationKeyBindings;
+import com.b0btheskull.assistExcavation.client.regionclear.RegionClearHandler;
+import com.b0btheskull.assistExcavation.client.sustain.RunSustain;
 
 import java.util.*;
 
@@ -83,9 +85,20 @@ public class ExcavationHandler {
     }
 
     public static void handleExcavation() {
-        // Auto-Clear (Baritone) owns the player while engaged; suspend the reach-based miner so the
-        // two don't fight over breaking/tool-switching. resetState() restores any switched tool slot.
-        if (AutoClearHandler.isEngaged()) {
+        // Eating or run defence holds the hotbar slot. Stand down without resetState(), whose tool
+        // restore would yank that slot away mid-meal; the switched tool still gets restored later.
+        if (RunSustain.isBusy()) {
+            if (currentMiningPos != null && client.gameMode != null) {
+                client.gameMode.stopDestroyBlock();
+            }
+            currentMiningPos = null;
+            delayCounter = 0;
+            return;
+        }
+        // Auto-Clear and Region Clear (Baritone) own the player while engaged; suspend the reach-based
+        // miner so the two don't fight over breaking/tool-switching. resetState() restores any
+        // switched tool slot.
+        if (AutoClearHandler.isEngaged() || RegionClearHandler.isEngaged()) {
             resetState();
             return;
         }

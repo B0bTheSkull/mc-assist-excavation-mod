@@ -4,10 +4,16 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
@@ -116,6 +122,34 @@ public final class MeleeTargeter {
         }
         client.gameMode.attack(player, target);
         player.swing(InteractionHand.MAIN_HAND);
+    }
+
+    /** Main-hand attack damage contributed by an item's attribute modifiers (0 for non-weapons). */
+    public static double attackDamage(ItemStack stack) {
+        ItemAttributeModifiers modifiers = stack.getOrDefault(
+                DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        double total = 0.0;
+        for (ItemAttributeModifiers.Entry entry : modifiers.modifiers()) {
+            if (entry.attribute().equals(Attributes.ATTACK_DAMAGE)
+                    && entry.slot().test(EquipmentSlot.MAINHAND)) {
+                total += entry.modifier().amount();
+            }
+        }
+        return total;
+    }
+
+    /** Hotbar slot with the highest attack damage, or -1 when nothing in the hotbar is a weapon. */
+    public static int bestWeaponSlot(Inventory inv) {
+        int best = -1;
+        double bestDamage = 0.0;
+        for (int slot = 0; slot < Inventory.SELECTION_SIZE; slot++) {
+            double damage = attackDamage(inv.getItem(slot));
+            if (damage > bestDamage) {
+                bestDamage = damage;
+                best = slot;
+            }
+        }
+        return best;
     }
 
     /** The player's real entity-interaction range, so we never swing further than the server allows. */

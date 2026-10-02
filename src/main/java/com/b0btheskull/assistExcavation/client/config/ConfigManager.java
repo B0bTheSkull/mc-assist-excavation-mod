@@ -77,6 +77,11 @@ public final class ConfigManager {
         int stripHealthFloor = 10;
         int stripMobRadius = 8;
         boolean stripStopInventoryFull = true;
+        boolean regionClearCleanup = true;
+        boolean autoEat = true;
+        int autoEatHunger = 14;
+        boolean runDefense = true;
+        int runDefenseRadius = 6;
     }
 
     /** Read the file into {@link Common}. Writes defaults if the file is missing or unreadable. */
@@ -150,6 +155,11 @@ public final class ConfigManager {
         Common.setStripHealthFloor(d.stripHealthFloor);
         Common.setStripMobRadius(d.stripMobRadius);
         Common.setStripStopInventoryFull(d.stripStopInventoryFull);
+        Common.setRegionClearCleanup(d.regionClearCleanup);
+        Common.setAutoEat(d.autoEat);
+        Common.setAutoEatHunger(d.autoEatHunger);
+        Common.setRunDefense(d.runDefense);
+        Common.setRunDefenseRadius(d.runDefenseRadius);
     }
 
     // ---- Named presets (stored separately in assist-excavation-presets.json) ----
@@ -254,6 +264,11 @@ public final class ConfigManager {
         d.stripHealthFloor = Common.getStripHealthFloor();
         d.stripMobRadius = Common.getStripMobRadius();
         d.stripStopInventoryFull = Common.isStripStopInventoryFull();
+        d.regionClearCleanup = Common.isRegionClearCleanup();
+        d.autoEat = Common.isAutoEat();
+        d.autoEatHunger = Common.getAutoEatHunger();
+        d.runDefense = Common.isRunDefense();
+        d.runDefenseRadius = Common.getRunDefenseRadius();
         return d;
     }
 }

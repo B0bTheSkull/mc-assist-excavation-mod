@@ -12,10 +12,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The ONLY class that talks to Baritone, purely through reflection so the mod compiles and runs
- * with no Baritone present (no compile dependency, no jar in libs/). Baritone is reached via its
- * stable command interface — resolve IBaritone, get its command manager, run "mine ...", "stop",
- * "set ..." — the surface shared across the various 26.x Baritone forks.
+ * The core of the Baritone bridge, purely through reflection so the mod compiles and runs with no
+ * Baritone present (no compile dependency, no jar in libs/). Baritone is reached via its stable
+ * command interface — resolve IBaritone, get its command manager, run "mine ...", "stop",
+ * "set ..." — the surface shared across the various 26.x Baritone forks. {@link BaritoneRegion}
+ * builds Region Clear's selection/builder calls on top of the helpers here; between them, these two
+ * classes are the only code that touches Baritone.
  *
  * <h2>Obfuscated forks</h2>
  * Some 26.2 builds (dysnasia/baritone-26.2) ship with method names minified — every method on
@@ -30,9 +32,9 @@ import java.util.Optional;
  * rather than guessed at:
  * <ul>
  *   <li>{@code IBaritoneProcess} declares two no-arg boolean methods — {@code isActive()} and
- *       {@code isTemporary()}. Both are side-effect-free getters, so we probe: right after a mine
- *       starts, whichever candidate reads {@code true} is {@code isActive()} (a mine process is
- *       never "temporary"). See {@link #isActive()}.
+ *       {@code isTemporary()}. Both are side-effect-free getters, so we probe: right after a mine or
+ *       build starts, whichever candidate reads {@code true} is {@code isActive()} (neither process
+ *       is ever "temporary"). See {@link #processActive}.
  *   <li>{@code IPathingBehavior} declares three no-arg booleans, one of which is
  *       {@code cancelEverything()} — probing it would cancel the run. We never touch them under
  *       obfuscation. Instead we read its no-arg {@code Optional<Double>} methods
@@ -55,9 +57,9 @@ import java.util.Optional;
  */
 @Environment(EnvType.CLIENT)
 public final class BaritoneBridge {
-    private static final Logger LOGGER = LoggerFactory.getLogger("assist-excavation");
+    static final Logger LOGGER = LoggerFactory.getLogger("assist-excavation");
 
-    private static final Class<?>[] NO_ARGS = new Class<?>[0];
+    static final Class<?>[] NO_ARGS = new Class<?>[0];
 
     // Tri-state resolve cache: null = not tried, TRUE/FALSE = outcome of tryResolve().
     private static Boolean resolved = null;
@@ -69,13 +71,13 @@ public final class BaritoneBridge {
     private static Method execute;
     // Optional (best-effort): idle detection + a process-API mine fallback.
     private static Method getMineProcess;
-    private static Method mineIsActive;
+    private static Method processIsActive;
     private static Method mineByName;
     private static Method getPathingBehavior;
     private static Method isPathing;
 
-    /** isActive()/isTemporary() candidates, pending the probe in {@link #isActive()}. */
-    private static List<Method> mineActiveCandidates;
+    /** isActive()/isTemporary() candidates, pending the probe in {@link #processActive}. */
+    private static List<Method> processActiveCandidates;
     /** No-arg Optional-returning IPathingBehavior methods, used when isPathing() can't be named. */
     private static List<Method> pathingProgressSignals;
     /** True when idle detection is running on the degraded (probe / pathing-only) signals. */
@@ -141,19 +143,21 @@ public final class BaritoneBridge {
      */
     private static void resolveIdleSignals(Class<?> iBaritone) {
         try {
+            // Resolved on the IBaritoneProcess interface, so the same handle answers for the mine
+            // process (Auto-Clear) and the builder process (Region Clear).
+            Class<?> iProcess = Class.forName("baritone.api.process.IBaritoneProcess");
+            processIsActive = named(iProcess, "isActive", boolean.class, NO_ARGS);
+            if (processIsActive == null) {
+                // isActive() and isTemporary() are indistinguishable by signature. Both are pure
+                // getters, so collect them and let processActive() probe which is which at runtime.
+                processActiveCandidates = resolveAll(iProcess, boolean.class, NO_ARGS);
+                if (processActiveCandidates.isEmpty()) {
+                    processActiveCandidates = null;
+                }
+            }
             Class<?> iMineProcess = Class.forName("baritone.api.process.IMineProcess");
             getMineProcess = resolve(iBaritone, "getMineProcess", iMineProcess, NO_ARGS);
             if (getMineProcess != null) {
-                Class<?> iProcess = Class.forName("baritone.api.process.IBaritoneProcess");
-                mineIsActive = named(iProcess, "isActive", boolean.class, NO_ARGS);
-                if (mineIsActive == null) {
-                    // isActive() and isTemporary() are indistinguishable by signature. Both are pure
-                    // getters, so collect them and let isActive() probe which is which at runtime.
-                    mineActiveCandidates = resolveAll(iProcess, boolean.class, NO_ARGS);
-                    if (mineActiveCandidates.isEmpty()) {
-                        mineActiveCandidates = null;
-                    }
-                }
                 // Process-API mine fallback. Signature varies across forks (some take a
                 // BlockOptionalMetaLookup we can't build reflectively), so name-based only.
                 mineByName = named(iMineProcess, "mineByName", null, new Class<?>[]{int.class, String[].class});
@@ -182,11 +186,11 @@ public final class BaritoneBridge {
             pathingProgressSignals = null;
         }
 
-        coarseIdleSignal = (mineIsActive == null);
+        coarseIdleSignal = (processIsActive == null);
     }
 
     /** Look a method up by its readable name only, checking the return type. Null if absent. */
-    private static Method named(Class<?> owner, String name, Class<?> returnType, Class<?>[] params) {
+    static Method named(Class<?> owner, String name, Class<?> returnType, Class<?>[] params) {
         try {
             Method m = owner.getMethod(name, params);
             if (returnType == null || compatible(returnType, m.getReturnType())) {
@@ -203,7 +207,7 @@ public final class BaritoneBridge {
      * types, return type by assignability). Returns null if nothing matches or the match is
      * ambiguous — an ambiguous guess is worse than a disabled feature.
      */
-    private static Method resolve(Class<?> owner, String name, Class<?> returnType, Class<?>[] params) {
+    static Method resolve(Class<?> owner, String name, Class<?> returnType, Class<?>[] params) {
         Method byName = named(owner, name, returnType, params);
         if (byName != null) {
             return byName;
@@ -220,7 +224,7 @@ public final class BaritoneBridge {
     }
 
     /** Every public method on {@code owner} with exactly these parameters and a compatible return. */
-    private static List<Method> resolveAll(Class<?> owner, Class<?> returnType, Class<?>[] params) {
+    static List<Method> resolveAll(Class<?> owner, Class<?> returnType, Class<?>[] params) {
         List<Method> matches = new ArrayList<>();
         for (Method m : owner.getMethods()) {
             if (m.isSynthetic() || m.isBridge() || m.getDeclaringClass() == Object.class) {
@@ -242,7 +246,7 @@ public final class BaritoneBridge {
     }
 
     /** The primary IBaritone instance, or null if unavailable / not in a world yet. */
-    private static Object baritone() {
+    static Object baritone() {
         if (getProvider == null || getPrimaryBaritone == null) {
             return null;
         }
@@ -255,7 +259,7 @@ public final class BaritoneBridge {
     }
 
     /** Run a Baritone command (no leading '#'; that prefix is chat-layer only). */
-    private static boolean run(Object baritone, String command) {
+    static boolean run(Object baritone, String command) {
         try {
             Object cm = getCommandManager.invoke(baritone);
             Object ok = execute.invoke(cm, command);
@@ -313,6 +317,22 @@ public final class BaritoneBridge {
         }
     }
 
+    /** Pause Baritone where it stands; {@link #resume()} picks the same process back up. */
+    public static void pause() {
+        Object b = baritone();
+        if (b != null) {
+            run(b, "pause");
+        }
+    }
+
+    /** Resume after {@link #pause()}. */
+    public static void resume() {
+        Object b = baritone();
+        if (b != null) {
+            run(b, "resume");
+        }
+    }
+
     /**
      * Whether Baritone is still actively pathing/mining. Returns true if EITHER the mine process
      * or the pathing behaviour reports active; false only when at least one signal resolved and
@@ -338,63 +358,93 @@ public final class BaritoneBridge {
                 // fall through to the pathing signal
             }
         }
-        if (mp != null) {
-            if (mineIsActive != null) {
+        Boolean mining = processActive(mp);
+        if (Boolean.TRUE.equals(mining)) {
+            return true;
+        }
+        known |= mining != null;
+
+        Boolean pathing = pathingSignal(b);
+        if (Boolean.TRUE.equals(pathing)) {
+            return true;
+        }
+        known |= pathing != null;
+
+        return !known; // known && both-not-working -> idle (false); nothing resolved -> active (true)
+    }
+
+    /** Whether Baritone is executing a path right now. False when it isn't, or when that can't be read. */
+    public static boolean isPathing() {
+        Object b = baritone();
+        return b != null && Boolean.TRUE.equals(pathingSignal(b));
+    }
+
+    /**
+     * Whether a Baritone process reports itself active: TRUE/FALSE, or null while the signal can't
+     * be read. On an obfuscated build this is also the probe: isActive() reads true while a process
+     * runs and isTemporary() is always false for mine and build, so the first candidate seen true IS
+     * isActive(). Until one is, the answer stays "unknown" so an uncalibrated run is never called idle.
+     */
+    static Boolean processActive(Object process) {
+        if (process == null) {
+            return null;
+        }
+        if (processIsActive != null) {
+            try {
+                Object a = processIsActive.invoke(process);
+                return a instanceof Boolean ? (Boolean) a : null;
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        if (processActiveCandidates != null) {
+            for (Method candidate : processActiveCandidates) {
                 try {
-                    Object a = mineIsActive.invoke(mp);
-                    if (a instanceof Boolean) {
-                        if ((Boolean) a) return true;
-                        known = true;
+                    Object a = candidate.invoke(process);
+                    if (a instanceof Boolean && (Boolean) a) {
+                        processIsActive = candidate;
+                        processActiveCandidates = null;
+                        LOGGER.info("Baritone: calibrated isActive() on an obfuscated build");
+                        return true;
                     }
                 } catch (Throwable ignored) {
-                    // fall through to the pathing signal
+                    // try the next candidate
                 }
-            } else if (mineActiveCandidates != null) {
-                // Probe: isActive() reads true while a mine runs; isTemporary() is always false for
-                // the mine process. First candidate seen true therefore IS isActive(). Until one
-                // does, the mine signal stays "unknown" so we never call an uncalibrated run idle.
-                for (Method candidate : mineActiveCandidates) {
-                    try {
-                        Object a = candidate.invoke(mp);
-                        if (a instanceof Boolean && (Boolean) a) {
-                            mineIsActive = candidate;
-                            mineActiveCandidates = null;
-                            LOGGER.info("Baritone: calibrated isActive() on an obfuscated build");
+            }
+        }
+        return null;
+    }
+
+    /** Whether the pathing behaviour has a path in progress: TRUE/FALSE, or null when unreadable. */
+    private static Boolean pathingSignal(Object baritone) {
+        if (getPathingBehavior == null) {
+            return null;
+        }
+        try {
+            Object pb = getPathingBehavior.invoke(baritone);
+            if (pb == null) {
+                return null;
+            }
+            if (isPathing != null) {
+                Object p = isPathing.invoke(pb);
+                return p instanceof Boolean ? (Boolean) p : null;
+            }
+            if (pathingProgressSignals != null) {
+                boolean anyResolved = false;
+                for (Method signal : pathingProgressSignals) {
+                    Object o = signal.invoke(pb);
+                    if (o instanceof Optional) {
+                        anyResolved = true;
+                        if (((Optional<?>) o).isPresent()) {
                             return true;
                         }
-                    } catch (Throwable ignored) {
-                        // try the next candidate
                     }
                 }
+                return anyResolved ? Boolean.FALSE : null;
             }
+        } catch (Throwable ignored) {
+            // unreadable this tick
         }
-
-        if (getPathingBehavior != null) {
-            try {
-                Object pb = getPathingBehavior.invoke(b);
-                if (pb != null) {
-                    if (isPathing != null) {
-                        Object p = isPathing.invoke(pb);
-                        if (p instanceof Boolean) {
-                            if ((Boolean) p) return true;
-                            known = true;
-                        }
-                    } else if (pathingProgressSignals != null) {
-                        boolean anyResolved = false;
-                        for (Method signal : pathingProgressSignals) {
-                            Object o = signal.invoke(pb);
-                            if (o instanceof Optional) {
-                                anyResolved = true;
-                                if (((Optional<?>) o).isPresent()) return true;
-                            }
-                        }
-                        if (anyResolved) known = true;
-                    }
-                }
-            } catch (Throwable ignored) {
-                // fall through
-            }
-        }
-        return !known; // known && both-not-working -> idle (false); nothing resolved -> active (true)
+        return null;
     }
 }

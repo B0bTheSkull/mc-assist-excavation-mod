@@ -9,6 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
+import com.b0btheskull.assistExcavation.client.regionclear.RegionClearHandler;
+import com.b0btheskull.assistExcavation.client.sustain.RunSustain;
 import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
 import com.b0btheskull.assistExcavation.client.bridge.BridgeHandler;
 import com.b0btheskull.assistExcavation.client.bridge.BridgeKeyBindings;
@@ -33,7 +35,10 @@ public class AssistExcavationClient implements ClientModInitializer {
         // Register client-tick handlers. The Auto-Clear watchdog runs FIRST so the excavator sees
         // an up-to-date engaged flag the same tick. Bridging runs after mining so the bridge's
         // temporary slot switch/restore doesn't interfere with mining's tool-switch.
+        // Eating and run defence go first, so every driver below sees whether they're busy.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> RunSustain.tick());
         ClientTickEvents.END_CLIENT_TICK.register(client -> AutoClearHandler.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> RegionClearHandler.tick());
         ClientTickEvents.END_CLIENT_TICK.register(client -> AutoRepairHandler.tick());
         ClientTickEvents.END_CLIENT_TICK.register(client -> StripMineHandler.tick());
         ClientTickEvents.END_CLIENT_TICK.register(this::onClientTick);

@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
 import com.b0btheskull.assistExcavation.client.autoclear.AutoClearHandler;
 import com.b0btheskull.assistExcavation.client.autorepair.AutoRepairHandler;
+import com.b0btheskull.assistExcavation.client.regionclear.RegionClearHandler;
 import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
 import com.b0btheskull.assistExcavation.client.config.GUI.AssistExcavationConfigScreen;
 
@@ -43,6 +44,11 @@ public class AssistExcavationKeyBindings {
 
     // Strip-mine run toggle key. Defaults to unbound; delegates to StripMineHandler.
     public static KeyMapping toggleStripMineKey;
+
+    // Region Clear: two corner keys (Baritone's sel 1 / sel 2) and the run toggle. All unbound.
+    public static KeyMapping markCorner1Key;
+    public static KeyMapping markCorner2Key;
+    public static KeyMapping toggleRegionClearKey;
 
     // Whether assist excavation is currently enabled.
     private static boolean excavationEnabled = false;
@@ -89,6 +95,23 @@ public class AssistExcavationKeyBindings {
         // Strip mine toggle (default unbound)
         toggleStripMineKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.stripmine",
+                GLFW.GLFW_KEY_UNKNOWN,
+                CATEGORY
+        ));
+
+        // Region Clear corners and toggle (default unbound)
+        markCorner1Key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.assist-excavation.regionclear.corner1",
+                GLFW.GLFW_KEY_UNKNOWN,
+                CATEGORY
+        ));
+        markCorner2Key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.assist-excavation.regionclear.corner2",
+                GLFW.GLFW_KEY_UNKNOWN,
+                CATEGORY
+        ));
+        toggleRegionClearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.assist-excavation.regionclear",
                 GLFW.GLFW_KEY_UNKNOWN,
                 CATEGORY
         ));
@@ -148,9 +171,20 @@ public class AssistExcavationKeyBindings {
             while (toggleStripMineKey.consumeClick()) {
                 StripMineHandler.requestToggle();
             }
+
+            // Region Clear: corner keys set Baritone's selection; the toggle starts/stops a run.
+            while (markCorner1Key.consumeClick()) {
+                RegionClearHandler.markCorner(1);
+            }
+            while (markCorner2Key.consumeClick()) {
+                RegionClearHandler.markCorner(2);
+            }
+            while (toggleRegionClearKey.consumeClick()) {
+                RegionClearHandler.requestToggle();
+            }
         });
 
-        LOGGER.info("Key bindings registered: toggle (J), config (unbound), lava guard (unbound), auto-clear (unbound), auto-repair (unbound)");
+        LOGGER.info("Key bindings registered: toggle (J), config (unbound), lava guard (unbound), auto-clear (unbound), auto-repair (unbound), region clear (unbound)");
     }
 
     /**

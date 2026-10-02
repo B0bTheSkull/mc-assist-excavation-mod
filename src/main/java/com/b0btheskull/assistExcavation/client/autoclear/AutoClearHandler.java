@@ -9,7 +9,9 @@ import net.minecraft.world.entity.player.Inventory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
+import com.b0btheskull.assistExcavation.client.regionclear.RegionClearHandler;
 import com.b0btheskull.assistExcavation.client.stripmine.StripMineHandler;
+import com.b0btheskull.assistExcavation.client.sustain.RunSustain;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,8 +74,18 @@ public final class AutoClearHandler {
             overlay("message.assist-excavation.autoclear.busy");
             return;
         }
+        if (RegionClearHandler.isEngaged()) {
+            overlay("message.assist-excavation.busy.regionclear");
+            return;
+        }
         if (!BaritoneBridge.isAvailable()) {
             overlay("message.assist-excavation.autoclear.no_baritone");
+            return;
+        }
+        // Refuse up front rather than start Baritone only for the inventory guard to stop it on the
+        // very first tick.
+        if (Common.isAutoClearStopInventoryFull() && isInventoryFull(player)) {
+            overlay("message.assist-excavation.autoclear.inventory_full");
             return;
         }
         List<String> ids = new ArrayList<>(Common.getBlockWhitelist());
@@ -122,7 +134,9 @@ public final class AutoClearHandler {
 
         // Guard: low health / took damage.
         if (Common.isAutoClearStopLowHealth()) {
-            boolean tookDamage = health < lastHealth;
+            // With run defence on, a hit is something to fight back against, not a reason to quit;
+            // the health floor still ends the run.
+            boolean tookDamage = health < lastHealth && !Common.isRunDefense();
             boolean belowFloor = health <= Common.getAutoClearHealthThreshold();
             if (tookDamage || belowFloor) {
                 lastHealth = health;
@@ -135,6 +149,12 @@ public final class AutoClearHandler {
         // Guard: inventory full (no empty slot in the 36-slot main inventory).
         if (Common.isAutoClearStopInventoryFull() && isInventoryFull(player)) {
             disengage("message.assist-excavation.autoclear.stopped.inventory");
+            return;
+        }
+
+        // Eating or run defence has Baritone paused; a paused run isn't a finished one.
+        if (RunSustain.isBusy()) {
+            idleTicks = 0;
             return;
         }
 

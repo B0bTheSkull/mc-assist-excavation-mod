@@ -4,17 +4,13 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
@@ -242,7 +238,7 @@ public final class AutoRepairHandler {
             if (Common.isAutoRepairAvoidSweep() && stack.is(ItemTags.SWORDS)) {
                 continue; // a sword's sweep would hit whatever is standing near the target
             }
-            double damage = attackDamage(stack);
+            double damage = MeleeTargeter.attackDamage(stack);
             if (damage > bestOverall) {
                 bestOverall = damage;
                 bestOverallSlot = slot;
@@ -264,20 +260,6 @@ public final class AutoRepairHandler {
             inv.setSelectedSlot(chosen);
             player.connection.send(new ServerboundSetCarriedItemPacket(chosen));
         }
-    }
-
-    /** Main-hand attack damage contributed by an item's attribute modifiers (0 for non-weapons). */
-    private static double attackDamage(ItemStack stack) {
-        ItemAttributeModifiers modifiers = stack.getOrDefault(
-                DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
-        double total = 0.0;
-        for (ItemAttributeModifiers.Entry entry : modifiers.modifiers()) {
-            if (entry.attribute().equals(Attributes.ATTACK_DAMAGE)
-                    && entry.slot().test(EquipmentSlot.MAINHAND)) {
-                total += entry.modifier().amount();
-            }
-        }
-        return total;
     }
 
     private static void overlay(String key) {
