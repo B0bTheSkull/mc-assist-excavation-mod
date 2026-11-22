@@ -62,7 +62,7 @@ public final class TorchPlacer {
             player.connection.send(new ServerboundSetCarriedItemPacket(slot));
         }
         client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-        player.swing(InteractionHand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getInteractAnimation(), false);
         if (slot != prevSlot) {
             inv.setSelectedSlot(prevSlot);
             player.connection.send(new ServerboundSetCarriedItemPacket(prevSlot));

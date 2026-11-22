@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
@@ -22,7 +22,7 @@ public class BridgeKeyBindings {
     public static void registerKeyBindings() {
         toggleBridgeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.bridge",
-                GLFW.GLFW_KEY_SEMICOLON,
+                InputConstants.KEY_SEMICOLON,
                 AssistExcavationKeyBindings.CATEGORY
         ));
 

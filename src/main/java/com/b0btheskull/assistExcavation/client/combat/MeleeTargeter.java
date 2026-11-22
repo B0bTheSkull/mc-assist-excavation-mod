@@ -121,7 +121,7 @@ public final class MeleeTargeter {
             return;
         }
         client.gameMode.attack(player, target);
-        player.swing(InteractionHand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
     }
 
     /** Main-hand attack damage contributed by an item's attribute modifiers (0 for non-weapons). */

@@ -105,7 +105,7 @@ public class LavaGuardHandler {
         }
         // 3) Place into the lava, and remember the cap so the excavator never mines it back open.
         gm.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-        player.swing(InteractionHand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getInteractAnimation(), false);
         PlacedBlockRegistry.recordPermanent(lava);
         // 4) Restore the held slot.
         if (blockSlot != prevSlot) {

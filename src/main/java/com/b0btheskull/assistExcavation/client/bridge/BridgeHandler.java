@@ -119,7 +119,7 @@ public class BridgeHandler {
         }
         // 3) Place, and remember it so the excavator doesn't mine the bridge out from under you.
         gm.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-        player.swing(InteractionHand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getInteractAnimation(), false);
         PlacedBlockRegistry.record(target);
         // 4) Restore the held slot.
         if (blockSlot != prevSlot) {

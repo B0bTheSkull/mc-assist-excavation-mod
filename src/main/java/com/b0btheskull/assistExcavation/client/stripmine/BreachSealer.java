@@ -79,7 +79,7 @@ public final class BreachSealer {
             player.connection.send(new ServerboundSetCarriedItemPacket(slot));
         }
         client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-        player.swing(InteractionHand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getInteractAnimation(), false);
         // Remember it, or the miner would cheerfully break the wall open again next tick.
         PlacedBlockRegistry.recordPermanent(breach);
         if (slot != prevSlot) {

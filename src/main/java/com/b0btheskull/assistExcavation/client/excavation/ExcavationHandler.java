@@ -159,7 +159,7 @@ public class ExcavationHandler {
                     // requires the held item to match the one we started with; switching resets
                     // progress to zero.
                     im.continueDestroyBlock(currentMiningPos, Direction.UP);
-                    player.swing(InteractionHand.MAIN_HAND);
+                    player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
                     return;
                 }
             }
@@ -208,13 +208,13 @@ public class ExcavationHandler {
 
             int result = tryMine(pos, player, im, null);
             if (result == MINE_PROGRESS) {
-                player.swing(InteractionHand.MAIN_HAND);
+                player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
                 return;
             }
             if (result == MINE_INSTANT) {
                 instantBroken++;
                 if (instantBroken >= instantCap) {
-                    player.swing(InteractionHand.MAIN_HAND);
+                    player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
                     return;
                 }
             }
@@ -231,7 +231,7 @@ public class ExcavationHandler {
         }
 
         if (instantBroken > 0) {
-            player.swing(InteractionHand.MAIN_HAND);
+            player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
         }
     }
 
@@ -268,13 +268,13 @@ public class ExcavationHandler {
             if (isWithinSphere(pos, player, reach) && isWithinServerReach(pos, player)) {
                 int result = tryMine(pos, player, im, target);
                 if (result == MINE_PROGRESS) {
-                    player.swing(InteractionHand.MAIN_HAND);
+                    player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
                     return;
                 }
                 if (result == MINE_INSTANT) {
                     instantBroken++;
                     if (instantBroken >= instantCap) {
-                        player.swing(InteractionHand.MAIN_HAND);
+                        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
                         return;
                     }
                 }
@@ -292,7 +292,7 @@ public class ExcavationHandler {
         }
 
         if (instantBroken > 0) {
-            player.swing(InteractionHand.MAIN_HAND);
+            player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
         }
     }
 

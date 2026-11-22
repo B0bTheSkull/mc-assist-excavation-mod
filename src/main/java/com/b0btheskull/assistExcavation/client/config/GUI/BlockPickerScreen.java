@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -103,7 +104,9 @@ public class BlockPickerScreen extends Screen {
         int button = event.button();
         int left = gridLeft();
         int top = GRID_TOP;
-        if (button == 0 && mouseX >= left && mouseY >= top) {
+        // MC 26.3 numbers mouse buttons 1=left, 2=middle, 3=right (not GLFW's 0-based);
+        // the old `button == 0` never matched a left click, so picks did nothing.
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && mouseX >= left && mouseY >= top) {
             int col = (int) ((mouseX - left) / CELL);
             int row = (int) ((mouseY - top) / CELL);
             if (col >= 0 && col < COLS && row >= 0 && row < visibleRows()) {

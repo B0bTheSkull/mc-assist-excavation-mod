@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.creaking.Creaking;
 import net.minecraft.world.entity.monster.warden.Warden;
@@ -197,7 +197,7 @@ final class RunDefender {
         if (e instanceof Warden || e instanceof Creaking) {
             return false;
         }
-        if (e instanceof EnderMan enderman) {
+        if (e instanceof Enderman enderman) {
             return enderman.isCreepy();
         }
         return !(e instanceof NeutralMob);

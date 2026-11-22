@@ -7,7 +7,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.b0btheskull.assistExcavation.client.Common;
@@ -60,59 +60,59 @@ public class AssistExcavationKeyBindings {
         // Excavation toggle (default J)
         toggleExcavationKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.toggle",
-                GLFW.GLFW_KEY_J,
+                InputConstants.KEY_J,
                 CATEGORY
         ));
 
         // Open-config (default ' apostrophe; rebindable in Controls)
         openConfigKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.open_config",
-                GLFW.GLFW_KEY_APOSTROPHE,
+                InputConstants.KEY_APOSTROPHE,
                 CATEGORY
         ));
 
         // Lava Guard toggle (default unbound)
         toggleLavaGuardKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.lavaguard",
-                GLFW.GLFW_KEY_UNKNOWN,
+                InputConstants.UNKNOWN.getValue(),
                 CATEGORY
         ));
 
         // Auto-Clear toggle (default unbound)
         toggleAutoClearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.autoclear",
-                GLFW.GLFW_KEY_UNKNOWN,
+                InputConstants.UNKNOWN.getValue(),
                 CATEGORY
         ));
 
         // Auto-Repair toggle (default unbound)
         toggleAutoRepairKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.autorepair",
-                GLFW.GLFW_KEY_UNKNOWN,
+                InputConstants.UNKNOWN.getValue(),
                 CATEGORY
         ));
 
         // Strip mine toggle (default unbound)
         toggleStripMineKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.stripmine",
-                GLFW.GLFW_KEY_UNKNOWN,
+                InputConstants.UNKNOWN.getValue(),
                 CATEGORY
         ));
 
         // Region Clear corners and toggle (default unbound)
         markCorner1Key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.regionclear.corner1",
-                GLFW.GLFW_KEY_UNKNOWN,
+                InputConstants.UNKNOWN.getValue(),
                 CATEGORY
         ));
         markCorner2Key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.regionclear.corner2",
-                GLFW.GLFW_KEY_UNKNOWN,
+                InputConstants.UNKNOWN.getValue(),
                 CATEGORY
         ));
         toggleRegionClearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.assist-excavation.regionclear",
-                GLFW.GLFW_KEY_UNKNOWN,
+                InputConstants.UNKNOWN.getValue(),
                 CATEGORY
         ));
 

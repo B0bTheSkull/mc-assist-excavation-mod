@@ -310,7 +310,7 @@ public class AssistExcavationConfigScreen extends Screen {
             }
             case TAB_FILTER -> {
                 addRenderableWidget(toggle(x, y, colW, h, this::getBlockFilterText,
-                        () -> blockFilterEnabled = !blockFilterEnabled));
+                        () -> { blockFilterEnabled = !blockFilterEnabled; commitFilter(); }));
                 y += pitch;
 
                 // Add + Clear all share a row, so the search box costs no extra height.
@@ -318,11 +318,12 @@ public class AssistExcavationConfigScreen extends Screen {
                 addRenderableWidget(Button.builder(
                         Component.translatable("screen.assist-excavation.config.filter.add"),
                         btn -> this.minecraft.setScreenAndShow(
-                                new BlockPickerScreen(this, blockWhitelist::add)))
+                                new BlockPickerScreen(this, id -> { blockWhitelist.add(id); commitFilter(); })))
                         .bounds(x, y, halfW, h).build());
                 Button clearAll = Button.builder(getFilterClearText(), btn -> {
                     if (clearAllArmed) {
                         blockWhitelist.clear();
+                        commitFilter();
                         clearAllArmed = false;
                         filterScroll = 0;
                     } else {
@@ -362,6 +363,7 @@ public class AssistExcavationConfigScreen extends Screen {
                     final String entry = id;
                     addRenderableWidget(Button.builder(getFilterRowText(entry), btn -> {
                         blockWhitelist.remove(entry);
+                        commitFilter();
                         rebuildWidgets();
                     }).bounds(x, y, colW, h).build());
                     y += pitch;
@@ -595,6 +597,18 @@ public class AssistExcavationConfigScreen extends Screen {
             selectedPreset = 0;
         }
         rebuildWidgets();
+    }
+
+    /**
+     * Block-filter edits (enable toggle, picker add, row remove, clear-all) apply to the live
+     * {@link Common} config and persist immediately, rather than deferring to Done. Without this,
+     * a block added through the picker is silently discarded when the screen is closed with Escape
+     * (which does not call {@link #saveConfig()}), so "add a block" appeared to do nothing.
+     */
+    private void commitFilter() {
+        Common.setBlockFilterEnabled(blockFilterEnabled);
+        Common.setBlockWhitelist(blockWhitelist);
+        ConfigManager.save();
     }
 
     private void saveConfig() {

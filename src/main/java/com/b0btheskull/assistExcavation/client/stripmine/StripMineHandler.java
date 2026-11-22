@@ -54,6 +54,7 @@ public final class StripMineHandler {
     private static MinePattern pattern = null;
     private static int previousMode = -1;
     private static boolean previousExcavationEnabled = false;
+    private static boolean previousFilterEnabled = false;
     private static int blocksSinceTorch = 0;
     private static int faceGrace = 0;
     private static int baritoneActiveTicks = 0;
@@ -109,6 +110,12 @@ public final class StripMineHandler {
         // Take over the miner's mode, remembering what to put back.
         previousMode = Common.getExcavationMode();
         previousExcavationEnabled = AssistExcavationKeyBindings.isExcavationEnabled();
+        // A strip run must cut the whole corridor, so the selective block whitelist (meant for
+        // picking out ores) is suspended for the run and restored when it ends.
+        previousFilterEnabled = Common.isBlockFilterEnabled();
+        if (previousFilterEnabled) {
+            Common.setBlockFilterEnabled(false);
+        }
         Common.setExcavationMode(MODE_TUNNEL);
         if (!previousExcavationEnabled) {
             AssistExcavationKeyBindings.setExcavationEnabled(true);
@@ -277,6 +284,7 @@ public final class StripMineHandler {
             Common.setExcavationMode(previousMode);
         }
         AssistExcavationKeyBindings.setExcavationEnabled(previousExcavationEnabled);
+        Common.setBlockFilterEnabled(previousFilterEnabled);
         int blocks = travelled();
         int ribs = ribsCut();
         hardReset();
@@ -293,6 +301,7 @@ public final class StripMineHandler {
         pattern = null;
         previousMode = -1;
         previousExcavationEnabled = false;
+        previousFilterEnabled = false;
         blocksSinceTorch = 0;
         faceGrace = 0;
         baritoneActiveTicks = 0;
